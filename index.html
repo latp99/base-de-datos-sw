@@ -1,0 +1,786 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SW Collection">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>Star Wars Collection</title>
+<style>
+:root{--bg:#07070c;--card:#0d1325;--bd:#1d2742;--y:#eab308;--tx:#e8eaf0;--mu:#8a93a8;--gr:#22c55e;--rd:#ef4444}
+*{box-sizing:border-box;margin:0}
+html,body{background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+body{min-height:100vh}
+header{position:sticky;top:0;z-index:20;background:#000;border-bottom:1px solid #161616;padding:12px 16px;padding-top:calc(12px + env(safe-area-inset-top));display:flex;align-items:center;gap:12px}
+.logo{width:48px;height:48px;border-radius:12px;background:var(--y);color:#111;font-weight:900;font-size:22px;display:grid;place-items:center;flex:none}
+header h1,.mh h1{font-size:20px;color:var(--y);line-height:1.1}
+header small,.mh small{color:var(--y);font-size:13px}
+.burger{margin-left:auto;background:none;border:0;color:var(--tx);font-size:26px;padding:6px 10px;cursor:pointer}
+#menu{position:fixed;inset:0;background:rgba(0,0,0,.95);z-index:30;display:none;padding:12px 16px;padding-top:calc(12px + env(safe-area-inset-top));overflow:auto}
+#menu.open{display:block}
+.mh{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.mi{display:block;width:100%;text-align:left;background:none;border:0;color:var(--tx);font-size:18px;padding:16px 14px;border-radius:14px;cursor:pointer}
+.mi.on{background:var(--y);color:#111;font-weight:700}
+main{max-width:1100px;margin:0 auto;padding:22px 16px 110px}
+.title{font-size:34px;font-weight:800;line-height:1.1}
+.sub{color:var(--mu);margin:6px 0 18px}
+.top{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.btn{background:var(--y);color:#111;border:0;border-radius:12px;padding:12px 18px;font-weight:700;font-size:15px;cursor:pointer}
+.btn.ghost{background:#1a2238;color:var(--tx)}
+.btn.danger{background:#3a1217;color:#ff8a8a}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.stat{border:1px solid var(--bd);border-radius:18px;padding:16px;background:linear-gradient(135deg,#10183a,#0a0f20)}
+.stat.wide{grid-column:1/-1;background:linear-gradient(135deg,#1a1606,#0a0f20);border-color:#3b3210}
+.stat .l{letter-spacing:.08em;font-size:12px;color:var(--mu);text-transform:uppercase}
+.stat .n{font-size:40px;font-weight:800;margin:6px 0 2px}
+.stat .s{color:var(--mu);font-size:13px}
+.panel{border:1px solid var(--bd);border-radius:18px;background:var(--card);padding:18px;margin-top:16px}
+.panel h3{font-size:22px;margin-bottom:14px}
+.bar{height:10px;border-radius:99px;background:#1a2238;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--y);border-radius:99px}
+.prow{margin:14px 0}
+.prow .r{display:flex;justify-content:space-between;margin-bottom:6px;font-size:14px;color:var(--mu);text-transform:uppercase;gap:8px}
+.prow .r b{color:var(--tx);white-space:nowrap}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.tile{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;border:1px solid var(--bd);background:#0a0f20;cursor:pointer}
+.tile img{width:100%;height:100%;object-fit:cover}
+.tile span{position:absolute;left:0;right:0;bottom:0;padding:22px 10px 8px;background:linear-gradient(transparent,rgba(0,0,0,.9));font-size:12px;font-weight:700;text-transform:uppercase}
+.frow{display:grid;grid-template-columns:1fr;gap:10px;margin-bottom:12px}
+@media(min-width:700px){.frow{grid-template-columns:2fr 1fr 1fr}}
+input,select,textarea{width:100%;background:#0a1020;color:var(--tx);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;font:inherit;font-size:16px}
+textarea{resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{border:0;border-radius:10px;padding:8px 12px;background:#141b30;color:var(--mu);cursor:pointer;font-size:14px}
+.chip.on{background:var(--y);color:#111;font-weight:700}
+.count{color:var(--mu);font-size:14px;margin-top:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;margin-top:12px;align-items:start}
+.card{position:relative;border:1px solid #3b3210;border-radius:18px;overflow:hidden;background:var(--card)}
+.card.miss{border-color:var(--bd)}
+.pic{aspect-ratio:3/4;background:linear-gradient(135deg,#10183a,#0a0f20);position:relative}
+.pic img{width:100%;height:100%;object-fit:cover;display:block}
+.noimg{position:absolute;inset:0;display:grid;place-items:center;font-size:56px;color:#2a3558}
+.ico{position:absolute;top:12px;width:38px;height:38px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(0,0,0,.6);color:#fff;font-size:18px;cursor:pointer;display:grid;place-items:center}
+.ico.edit{left:12px}
+.ico.chk{right:12px}
+.ico.chk.on{background:var(--y);border-color:var(--y);color:#111;font-weight:900}
+.body{padding:14px;display:flex;flex-direction:column;gap:8px}
+.name{font-weight:800;text-transform:uppercase;font-size:16px;line-height:1.25}
+.tag{display:inline-block;border:1px solid #38425f;border-radius:8px;padding:2px 10px;font-size:13px;margin:0 6px 4px 0;color:var(--tx)}
+.t-common{background:#1a2238}
+.t-uncommon{background:#0f3a24;border-color:#1c6b41;color:#4ade80}
+.t-rare{background:#10264f;border-color:#2457a8;color:#7db4ff}
+.t-ultra{background:#3a1550;border-color:#7a2fa8;color:#d19bff}
+.c-mint{background:#0f3a24;border-color:#1c6b41;color:#4ade80}
+.c-ok{background:#10264f;border-color:#2457a8;color:#7db4ff}
+.c-reg{background:#4a2509;border-color:#a8531c;color:#fb923c}
+.c-bad{background:#4a1015;border-color:#a8242c;color:#ff8a8a}
+.row{display:flex;gap:8px;color:var(--mu);font-size:14px;align-items:flex-start}
+.val{color:var(--gr);font-size:14px}
+.desc{color:var(--mu);font-size:14px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+.desc.open{-webkit-line-clamp:unset;display:block}
+.empty{grid-column:1/-1;text-align:center;color:var(--mu);padding:50px 10px}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin-top:8px}
+.ccard{border:1px solid var(--bd);border-radius:18px;overflow:hidden;background:var(--card);cursor:pointer}
+.cimg{position:relative;height:200px;background:linear-gradient(135deg,#2b1459,#0a0f20 70%);display:grid;place-items:center;text-align:center;padding:16px;font-weight:900;font-size:26px;color:#fff6}
+.cimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cimg .tagy{position:absolute;left:14px;bottom:12px;background:#3b3210;color:var(--y);border:1px solid #7a6212;border-radius:99px;padding:4px 12px;font-size:13px;font-weight:600}
+.cimg .ico{top:12px;right:12px;left:auto}
+.cbody{padding:16px}
+.cbody h3{font-size:22px;text-transform:uppercase;margin-bottom:6px}
+.cbody .m{color:var(--mu);text-transform:uppercase;font-size:14px}
+.cbody .y{color:var(--y);font-size:14px;margin:6px 0 10px}
+.fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:15;width:58px;height:58px;border-radius:50%;border:0;background:var(--y);color:#111;font-size:32px;font-weight:700;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.6)}
+dialog{background:#0d1325;color:var(--tx);border:1px solid var(--bd);border-radius:18px;padding:0;width:min(580px,94vw);max-height:92vh;margin:auto}
+dialog::backdrop{background:rgba(0,0,0,.78)}
+#frm{padding:18px;display:flex;flex-direction:column;gap:12px}
+.fh{display:flex;justify-content:space-between;align-items:center}
+.fh h3{font-size:22px}
+.x{background:none;border:0;color:var(--mu);font-size:22px;cursor:pointer;padding:4px 8px}
+#frm label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mu)}
+#frm label.chk{flex-direction:row;align-items:center;gap:10px;font-size:16px;color:var(--tx)}
+#frm label.chk input{width:22px;height:22px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fprev{height:170px;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,#10183a,#0a0f20);display:grid;place-items:center;color:#2a3558;font-size:48px}
+.fprev img{width:100%;height:100%;object-fit:contain;background:#000}
+.fbtn{display:flex;gap:8px}
+.fa{display:flex;gap:10px;margin-top:6px;position:sticky;bottom:0;background:#0d1325;padding:10px 0 2px}
+.fa .btn:first-child{flex:1}
+#toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#fff;color:#111;padding:10px 18px;border-radius:99px;font-weight:600;font-size:14px;z-index:60;opacity:0;pointer-events:none;transition:opacity .25s;max-width:90vw;text-align:center}
+#toast.show{opacity:1}
+.help{color:var(--mu);font-size:14px;line-height:1.5;margin-bottom:14px}
+.brow{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px}
+
+.hr{margin-left:auto;display:flex;align-items:center;gap:6px}
+.hr .burger{margin-left:0}
+.chip2{display:none;font-size:13px;padding:6px 10px;border-radius:99px;border:1px solid var(--bd);background:#0a1020;color:var(--mu);cursor:pointer;white-space:nowrap}
+.chip2.s-live{color:var(--gr);border-color:#1c6b41}
+.chip2.s-wait{color:var(--y);border-color:#7a6212}
+.chip2.s-err{color:#ff8a8a;border-color:#a8242c}
+.steps{padding-left:20px;margin-top:12px;line-height:1.55;color:var(--mu);font-size:15px}
+.steps li{margin-bottom:12px}
+.steps b{color:var(--tx)}
+pre{background:#060a16;border:1px solid var(--bd);border-radius:12px;padding:12px;overflow:auto;font-size:12px;color:#cfd6ea;margin:8px 0;white-space:pre}
+.st{padding:10px 14px;border-radius:12px;background:#0a1020;border:1px solid var(--bd);margin-bottom:12px;font-size:15px}
+textarea.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+details summary{cursor:pointer;font-weight:700;font-size:18px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">SW</div>
+  <div><h1>Star Wars Collection</h1><small>El Poder de tu colección</small></div>
+  <div class="hr"><span id="chip" class="chip2" data-a="go" data-v="sync"></span><button class="burger" data-a="menu" aria-label="Menú">☰</button></div>
+</header>
+<nav id="menu"></nav>
+<main id="app"></main>
+<button class="fab" data-a="add" aria-label="Agregar pieza">＋</button>
+<dialog id="dlg"></dialog>
+<div id="toast"></div>
+<input type="file" id="fileJson" accept=".json,application/json" hidden>
+<input type="file" id="fileCsv" accept=".csv,text/csv" hidden>
+
+<script>
+(()=>{
+'use strict';
+
+/* ---------- Constantes ---------- */
+const TIPOS=['Figura','Nave','Vehículo','Playset','Accesorio','Pack','Sable','Casco','Ropa','Varios','Otro'];
+const PLURAL={'Figura':'Figuras','Nave':'Naves','Vehículo':'Vehículos','Playset':'Playsets','Accesorio':'Accesorios','Pack':'Packs','Sable':'Sables','Casco':'Cascos','Ropa':'Ropa','Varios':'Varios','Otro':'Otros'};
+const RAREZAS=['common','uncommon','rare','ultra rare'];
+const ERAS=['Trilogía original','Precuelas','Secuelas','Series animadas','Disney+','Otro'];
+const CONDS=['','Mint Sellado','Mint Abierto','Excelente','Bueno','Regular','Malo'];
+const SORTS=[['recientes','Más recientes'],['antiguos','Más antiguos'],['nombre','Nombre A–Z'],['precio','Mayor precio']];
+
+/* ---------- Utilidades ---------- */
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>(window.crypto&&crypto.randomUUID)?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2);
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:null};
+const money=n=>'$'+Number(n).toLocaleString('en-US',{minimumFractionDigits:(Math.round(n*100)%100)?2:0,maximumFractionDigits:2});
+const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const fdate=iso=>{if(!iso)return'';const p=String(iso).split('-').map(Number);if(p.length<3||!p[0])return iso;return p[2]+' '+MESES[p[1]-1]+' '+p[0]};
+const dkey=it=>it.fecha?(Date.parse(it.fecha)||it.creado||0):(it.creado||0);
+let toastT;
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600)}
+
+/* ---------- Almacenamiento (IndexedDB) ---------- */
+let dbp=null;
+function openDB(){return new Promise((res,rej)=>{
+  const r=indexedDB.open('sw-collection',3);
+  r.onupgradeneeded=()=>{const db=r.result;
+    if(!db.objectStoreNames.contains('items'))db.createObjectStore('items',{keyPath:'id'});
+    if(!db.objectStoreNames.contains('cols'))db.createObjectStore('cols',{keyPath:'id'});
+    if(!db.objectStoreNames.contains('tombs'))db.createObjectStore('tombs',{keyPath:'key'});};
+  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('blocked'));
+})}
+function tx(store,mode,fn){return dbp.then(db=>new Promise((res,rej)=>{
+  const t=db.transaction(store,mode);const out=fn(t.objectStore(store));
+  t.oncomplete=()=>res(out&&typeof out==='object'&&'result' in out?out.result:undefined);
+  t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error);
+}))}
+const dbAll=s=>tx(s,'readonly',o=>o.getAll());
+const dbGet=(s,k)=>tx(s,'readonly',o=>o.get(k));
+const dbPut=(s,x)=>tx(s,'readwrite',o=>o.put(x));
+const dbDel=(s,id)=>tx(s,'readwrite',o=>o.delete(id));
+const dbClear=s=>tx(s,'readwrite',o=>o.clear());
+const dbPutMany=(s,arr)=>tx(s,'readwrite',o=>{arr.forEach(x=>o.put(x))});
+
+/* ---------- Datos ---------- */
+let items=[],cols=[];
+const st={view:'dashboard',q:'',col:'',era:'',tipo:'',estado:'todos',sort:'recientes'};
+const blankItem=()=>({id:uid(),nombre:'',tipo:'Figura',rareza:'common',coleccion:'',era:'Otro',vmin:null,vmax:null,condicion:'',fecha:'',lugar:'',precio:null,tengo:true,descripcion:'',notas:'',foto:'',creado:Date.now(),mod:0});
+const blankCol=()=>({id:uid(),nombre:'',fabricante:'',escala:'',categoria:'',anio:'',descripcion:'',imagen:'',mod:0});
+
+function seed(){
+  const L='Shadows of the Empire',t=Date.now();
+  const c=Object.assign(blankCol(),{id:'seed-col',mod:0,nombre:L,fabricante:'Kenner',escala:'3.75 pulg',categoria:'Varios',anio:'1996',
+    descripcion:'"Sombras del Imperio" es un proyecto multimedia de Star Wars lanzado en 1996 que incluye novela, cómic, videojuego y música. Su historia ocurre entre El Imperio Contraataca y El Retorno del Jedi, con el Príncipe Xizor y Black Sun intentando capturar a Luke Skywalker.'});
+  const mk=(o,i)=>Object.assign(blankItem(),{id:'seed-'+i,mod:0,coleccion:L,era:'Otro',creado:t+i},o);
+  const its=[
+    mk({nombre:"Dash Rendar's Outrider",tipo:'Nave',rareza:'uncommon',vmin:20,vmax:80,condicion:'Mint Abierto',fecha:'2025-07-02',lugar:'Internet, Mickey Toys Monterrey',precio:46.05,tengo:true,
+      descripcion:'Carguero ligero corelliano YT-2400 muy modificado, una de las naves más icónicas de Shadows of the Empire (1996).',
+      notas:'En buen estado, completo, trae calcomanías ya puestas e instructivo. Le agregué una figura sin accesorios. Caja en mal estado. En total son 3 naves (una sin el canopy y sin el large sidegun, y otra sin el large sidegun) y una figura.'},0),
+    mk({nombre:"Boba Fett's Slave I",tipo:'Nave',rareza:'uncommon',vmin:40,vmax:120,condicion:'Mint Abierto',fecha:'2025-08-31',lugar:'Internet, Diamante Toys',precio:143.12,tengo:true,
+      descripcion:'Reedición de 1996 del molde original de 1981, con pintura más detallada estilo desgastado. Incluye asiento de cabina ajustable, alas que rotan según la posición de vuelo, cañones láser giratorios y compartimento para Han Solo en carbonita.',
+      notas:'Está completo, trae etiquetas completas sin poner, folletos, tarjeta e instructivos. La caja está en malas condiciones. Es la versión japonesa.'},1),
+    mk({nombre:'Luke Skywalker Jedi Knight (POTF red card)',tipo:'Figura',rareza:'common',vmin:10,vmax:20,condicion:'Mint Sellado',fecha:'2026-01-09',lugar:'Rock show',precio:14.31,tengo:true,
+      descripcion:'Figura de 3.75 pulgadas de Kenner (1996), línea Power of the Force 2, tarjeta roja. Incluye sable de luz verde y capa de tela. Existe una variante con chaleco café, ligeramente más rara.',
+      notas:'Es la versión japonesa.'},2),
+    mk({nombre:'Two Pack Boba Fett vs IG-88 (comic book)',tipo:'Pack',rareza:'uncommon',vmin:20,vmax:40,tengo:false,
+      descripcion:'Paquete de dos figuras con cómic de Dark Horse, Shadows of the Empire (1996).'},3),
+    mk({nombre:'Two Pack Prince Xizor vs Darth Vader (comic book)',tipo:'Pack',rareza:'uncommon',vmin:20,vmax:35,condicion:'Regular',fecha:'2026-01-09',lugar:'Rock show',precio:22.90,tengo:true,
+      descripcion:'Paquete de dos figuras con cómic de Dark Horse, Shadows of the Empire (1996).',
+      notas:'En blíster cerrado, versión en español. Clave: 69560.'},4)
+  ];
+  return {its,cs:[c]};
+}
+
+const autoId=n=>{let h=5381;for(const ch of n)h=((h<<5)+h+ch.charCodeAt(0))>>>0;return 'auto-'+h.toString(36)};
+async function saveItem(it,remote){
+  if(!remote)it.mod=Date.now();
+  await dbPut('items',it);
+  const i=items.findIndex(x=>x.id===it.id);if(i<0)items.push(it);else items[i]=it;
+  if(!remote){await ensureCol(it.coleccion);Sync.push('items',it)}
+}
+async function ensureCol(name){
+  if(!name||cols.some(c=>c.nombre===name))return;
+  const c=Object.assign(blankCol(),{id:autoId(name),nombre:name,mod:0});
+  await dbPut('cols',c);cols.push(c);Sync.push('cols',c);
+}
+async function saveCol(c,oldName,remote){
+  if(!remote)c.mod=Date.now();
+  await dbPut('cols',c);
+  const i=cols.findIndex(x=>x.id===c.id);if(i<0)cols.push(c);else cols[i]=c;
+  if(!remote){
+    Sync.push('cols',c);
+    if(oldName&&oldName!==c.nombre){
+      for(const it of items.filter(x=>x.coleccion===oldName)){it.coleccion=c.nombre;await saveItem(it)}
+    }
+  }
+}
+async function delItem(id){await dbDel('items',id);items=items.filter(x=>x.id!==id);await Sync.tomb('items',id)}
+async function delCol(id){await dbDel('cols',id);cols=cols.filter(x=>x.id!==id);await Sync.tomb('cols',id)}
+const colNames=()=>[...new Set([...cols.map(c=>c.nombre),...items.map(i=>i.coleccion)].filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+const colStats=name=>{const a=items.filter(i=>i.coleccion===name);const h=a.filter(i=>i.tengo).length;return{have:h,total:a.length,pct:a.length?Math.round(h*100/a.length):0}};
+
+/* ---------- Vistas ---------- */
+const NAV=[['dashboard','▦  Dashboard'],['catalogo','📖  Catálogo'],['mia','★  Mi Colección'],['colecciones','🗂  Colecciones'],['add','＋  Agregar Item'],['sync','☁  Sincronización'],['respaldo','💾  Respaldo']];
+function renderMenu(){
+  $('#menu').innerHTML='<div class="mh"><div class="logo">SW</div><div><h1>Star Wars Collection</h1><small>El Poder de tu colección</small></div><button class="burger" data-a="menu">✕</button></div>'+
+  NAV.map(([v,l])=>v==='add'?`<button class="mi" data-a="add">${l}</button>`:`<button class="mi ${st.view===v?'on':''}" data-a="go" data-v="${v}">${l}</button>`).join('');
+}
+function stat(l,n,s,w){return `<div class="stat ${w?'wide':''}"><div class="l">${l}</div><div class="n">${n}</div><div class="s">${s}</div></div>`}
+function progRow(name,label){const s=colStats(name);return `<div class="prow"><div class="r"><span>${esc(label||name)}</span><b>${s.have} / ${s.total} <span style="color:var(--mu);font-weight:400">(${s.pct}%)</span></b></div><div class="bar"><i style="width:${s.pct}%"></i></div></div>`}
+
+function viewDash(){
+  const have=items.filter(i=>i.tengo);
+  const cnt=(a,t)=>a.filter(i=>t.includes(i.tipo)).length;
+  const NV=['Nave','Vehículo'];
+  const inv=have.reduce((s,i)=>s+(i.precio||0),0);
+  const est=have.reduce((s,i)=>{const a=i.vmin,b=i.vmax;return s+((a!=null&&b!=null)?(a+b)/2:(a!=null?a:(b!=null?b:0)))},0);
+  const last=have.slice().sort((a,b)=>dkey(b)-dkey(a)).slice(0,4);
+  const names=colNames().filter(n=>items.some(i=>i.coleccion===n));
+  return `<h2 class="title">Mi Colección Star Wars</h2><p class="sub">Tu galaxia de coleccionables en un solo lugar</p>
+  <div class="stats">
+    ${stat('Total piezas',have.length,`de ${items.length} en catálogo`)}
+    ${stat('Figuras',cnt(have,['Figura']),`de ${cnt(items,['Figura'])} disponibles`)}
+    ${stat('Naves y vehículos',cnt(have,NV),`de ${cnt(items,NV)} disponibles`)}
+    ${stat('Inversión total',money(inv),'valor de compra')}
+    ${stat('Valor estimado',money(est),'punto medio de los rangos de valor de tus piezas',true)}
+  </div>
+  <div class="panel"><h3>Progreso por Colección</h3>${names.length?names.map(progRow).join(''):'<p class="help">Aún no hay colecciones con piezas.</p>'}</div>
+  <div class="panel"><h3>Últimas Adquisiciones</h3>${last.length?`<div class="tiles">${last.map(i=>`<div class="tile" data-a="go" data-v="mia">${i.foto?`<img src="${i.foto}" alt="">`:'<div class="noimg" style="font-size:40px">★</div>'}<span>${esc(i.nombre)}</span></div>`).join('')}</div>`:'<p class="help">Cuando marques piezas como adquiridas aparecerán aquí.</p>'}</div>`;
+}
+
+function viewList(mine){
+  const opt=(arr,sel,all)=>`<option value="">${all}</option>`+arr.map(x=>`<option value="${esc(x)}" ${x===sel?'selected':''}>${esc(x)}</option>`).join('');
+  const chips=[['','Todos']].concat(TIPOS.map(t=>[t,PLURAL[t]])).map(([v,l])=>`<button class="chip ${st.tipo===v?'on':''}" data-a="tipo" data-v="${esc(v)}">${l}</button>`).join('');
+  const second=mine?`<select data-f="sort">${SORTS.map(([v,l])=>`<option value="${v}" ${st.sort===v?'selected':''}>${l}</option>`).join('')}</select>`
+                   :`<select data-f="era">${opt(ERAS,st.era,'Todas las eras')}</select>`;
+  const estado=mine?'':`<div class="chips">${[['todos','Todos'],['tengo','Tengo'],['faltan','Me faltan']].map(([v,l])=>`<button class="chip ${st.estado===v?'on':''}" data-a="estado" data-v="${v}">${l}</button>`).join('')}</div>`;
+  return `<h2 class="title">${mine?'Mi Colección':'Catálogo'}</h2>
+  <p class="sub">${mine?'Aquí se muestran todas las piezas que has adquirido':'Agrega aquí cuando ya tengas tu figura, nave, etc.'}</p>
+  <div class="panel" style="margin-top:0"><div class="frow">
+    <input type="search" data-f="q" placeholder="${mine?'Buscar en mi colección…':'Buscar por nombre o personaje…'}" value="${esc(st.q)}">
+    <select data-f="col">${opt(colNames(),st.col,'Todas las colecciones')}</select>${second}</div>
+    <div class="chips">${chips}</div>${estado}</div>
+  <div class="count" id="count"></div><div class="grid" id="grid"></div>`;
+}
+
+function filtered(mine){
+  const q=st.q.trim().toLowerCase();
+  const a=items.filter(it=>{
+    if(mine&&!it.tengo)return false;
+    if(!mine&&st.estado==='tengo'&&!it.tengo)return false;
+    if(!mine&&st.estado==='faltan'&&it.tengo)return false;
+    if(st.col&&it.coleccion!==st.col)return false;
+    if(!mine&&st.era&&it.era!==st.era)return false;
+    if(st.tipo&&it.tipo!==st.tipo)return false;
+    if(q&&!(it.nombre+' '+it.coleccion+' '+it.descripcion+' '+it.notas+' '+it.lugar).toLowerCase().includes(q))return false;
+    return true;
+  });
+  if(!mine)return a.sort((x,y)=>(x.creado||0)-(y.creado||0));
+  if(st.sort==='antiguos')a.sort((x,y)=>dkey(x)-dkey(y));
+  else if(st.sort==='nombre')a.sort((x,y)=>x.nombre.localeCompare(y.nombre));
+  else if(st.sort==='precio')a.sort((x,y)=>(y.precio||0)-(x.precio||0));
+  else a.sort((x,y)=>dkey(y)-dkey(x));
+  return a;
+}
+const rcls=r=>'t-'+(r==='ultra rare'?'ultra':r);
+const ccls=c=>/^Mint/.test(c)?'c-mint':(c==='Excelente'||c==='Bueno')?'c-ok':c==='Regular'?'c-reg':c==='Malo'?'c-bad':'';
+function card(it,mine){
+  const pic=`<div class="pic">${it.foto?`<img loading="lazy" src="${it.foto}" alt="${esc(it.nombre)}">`:'<div class="noimg">★</div>'}
+    <button class="ico edit" data-a="edit" data-id="${it.id}" title="Editar">✎</button>
+    ${mine?'':`<button class="ico chk ${it.tengo?'on':''}" data-a="toggle" data-id="${it.id}" title="${it.tengo?'La tengo':'Me falta'}">${it.tengo?'✓':''}</button>`}</div>`;
+  let body;
+  if(mine){
+    body=`<div class="name">${esc(it.nombre)}</div><div>${it.condicion?`<span class="tag ${ccls(it.condicion)}">${esc(it.condicion)}</span>`:''}<span class="tag">${esc(it.tipo)}</span></div>
+    ${it.fecha?`<div class="row">📅 <span>${fdate(it.fecha)}</span></div>`:''}
+    ${it.lugar?`<div class="row">📍 <span>${esc(it.lugar)}</span></div>`:''}
+    ${it.precio!=null?`<div class="row">$ <span>${money(it.precio)}</span></div>`:''}
+    ${it.notas?`<div class="desc" data-a="expand">${esc(it.notas)}</div>`:''}`;
+  }else{
+    const v=(it.vmin!=null&&it.vmax!=null)?`${money(it.vmin)} – ${money(it.vmax)}`:(it.vmin!=null?money(it.vmin):(it.vmax!=null?money(it.vmax):''));
+    body=`<div class="name">${esc(it.nombre)}</div><div><span class="tag">${esc(it.tipo)}</span><span class="tag ${rcls(it.rareza)}">${esc(it.rareza)}</span></div>
+    ${it.coleccion?`<div class="row" style="text-transform:uppercase">${esc(it.coleccion)}</div>`:''}
+    <div class="row">${esc(it.era)}</div>
+    ${v?`<div class="val">Valor: ${v}</div>`:''}
+    ${it.descripcion?`<div class="desc" data-a="expand">${esc(it.descripcion)}</div>`:''}`;
+  }
+  return `<div class="card ${it.tengo?'':'miss'}">${pic}<div class="body">${body}</div></div>`;
+}
+function fillGrid(){
+  const mine=st.view==='mia',a=filtered(mine);
+  $('#count').textContent=a.length+(a.length===1?' pieza':' piezas');
+  $('#grid').innerHTML=a.length?a.map(i=>card(i,mine)).join(''):`<div class="empty">No hay piezas con estos filtros.<br><br><button class="btn" data-a="add">＋ Agregar pieza</button></div>`;
+}
+
+function viewCols(){
+  const names=colNames();
+  const html=names.map(n=>{
+    const c=cols.find(x=>x.nombre===n)||blankCol();
+    return `<div class="ccard" data-a="gocol" data-v="${esc(n)}"><div class="cimg">${c.imagen?`<img src="${c.imagen}" alt="">`:esc(n)}
+      ${c.categoria?`<span class="tagy">${esc(c.categoria)}</span>`:''}<button class="ico" data-a="editcol" data-id="${c.id}" title="Editar">✎</button></div>
+      <div class="cbody"><h3>${esc(n)}</h3>
+      ${(c.fabricante||c.escala)?`<div class="m">${esc(c.fabricante)}${c.fabricante&&c.escala?' • ':''}${esc(c.escala)}</div>`:''}
+      ${(c.categoria||c.anio)?`<div class="y">${esc(c.categoria)}${c.categoria&&c.anio?' • ':''}${c.anio?'Desde '+esc(c.anio):''}</div>`:''}
+      ${c.descripcion?`<div class="desc" style="cursor:inherit">${esc(c.descripcion)}</div>`:''}
+      <div style="margin-top:12px">${progRow(n,'Progreso')}</div></div></div>`;
+  }).join('');
+  return `<div class="top"><div><h2 class="title">Colecciones</h2><p class="sub">Aquí se muestran todas las colecciones que hay.</p></div><button class="btn" data-a="addcol">＋ Nueva Colección</button></div>
+  <div class="cgrid">${html||'<div class="empty">Todavía no hay colecciones.</div>'}</div>`;
+}
+
+function viewSync(){
+  const i=Sync.info();
+  const steps=`<details class="panel" ${i.cfg?'':'open'}><summary>Cómo crear tu base de datos gratis (una sola vez)</summary>
+  <ol class="steps">
+   <li>Entra a <b>console.firebase.google.com</b> con tu cuenta de Google y pulsa <b>Crear un proyecto</b>. Ponle un nombre (por ejemplo «mi-coleccion») y desactiva Google Analytics.</li>
+   <li>En el menú izquierdo: <b>Compilación → Authentication → Comenzar → Correo electrónico/contraseña</b>. Actívalo y guarda.</li>
+   <li>Luego <b>Compilación → Firestore Database → Crear base de datos</b>. Elige cualquier ubicación y el modo <b>producción</b>.</li>
+   <li>Ya creada, abre su pestaña <b>Reglas</b>, borra lo que haya, pega esto y pulsa <b>Publicar</b>:<pre id="rules">${esc(RULES)}</pre><button class="btn ghost" data-a="sync-rules">Copiar reglas</button></li>
+   <li>Pulsa el engrane ⚙ junto a «Descripción general del proyecto» → <b>Configuración del proyecto</b> → baja a «Tus apps» → icono web <b>&lt;/&gt;</b> → ponle un nombre → <b>Registrar app</b>. Copia el bloque <b>firebaseConfig</b>.</li>
+   <li>Pégalo en esta pantalla y crea tu cuenta con un correo y una contraseña. En tu otro dispositivo solo pegas la misma configuración e inicias sesión.</li>
+  </ol><p class="help">Los nombres de los menús de Firebase pueden cambiar un poco con el tiempo.</p></details>`;
+  let main;
+  if(!i.cfg){
+    main=`<div class="panel"><h3>1. Conecta tu base de datos</h3>
+    <p class="help">Pega aquí el bloque <b>firebaseConfig</b> de Firebase (o la configuración que copiaste de tu otro dispositivo).</p>
+    <textarea id="cfgText" class="mono" rows="7" placeholder='const firebaseConfig = {\n  apiKey: "...",\n  authDomain: "...",\n  projectId: "...",\n  appId: "..."\n};'></textarea>
+    <div class="brow" style="margin-top:12px"><button class="btn" data-a="sync-cfg">Guardar configuración</button></div></div>`;
+  }else if(!i.email){
+    main=`<div class="panel"><h3>2. Tu cuenta</h3><div class="st" id="syncstat"></div>
+    <p class="help">Primera vez: pulsa «Crear cuenta». En tu otro dispositivo usa «Iniciar sesión» con el mismo correo y contraseña.</p>
+    <div style="display:flex;flex-direction:column;gap:10px"><input id="syEmail" type="email" autocomplete="username" placeholder="Correo"><input id="syPass" type="password" autocomplete="current-password" placeholder="Contraseña (mínimo 6 caracteres)"></div>
+    <div class="brow" style="margin-top:12px"><button class="btn" data-a="sync-in">Iniciar sesión</button><button class="btn ghost" data-a="sync-up">Crear cuenta</button><button class="btn ghost" data-a="sync-off">Cambiar configuración</button></div></div>`;
+  }else{
+    main=`<div class="panel"><h3>Sincronización activa</h3><div class="st" id="syncstat"></div>
+    <p class="help">Cuenta: <b>${esc(i.email)}</b>. Los cambios se envían solos y llegan a tus otros dispositivos en segundos. Sin internet, se guardan aquí y se envían al volver la conexión.</p>
+    <div class="brow"><button class="btn" data-a="sync-now">Sincronizar ahora</button><button class="btn ghost" data-a="sync-copy">Copiar configuración</button><button class="btn ghost" data-a="sync-out">Cerrar sesión</button></div>
+    <div class="brow"><button class="btn danger" data-a="sync-off">Quitar sincronización de este dispositivo</button></div></div>`;
+  }
+  return `<h2 class="title">Sincronización</h2><p class="sub">Usa tu colección igual en el teléfono y en la computadora.</p>${main}${steps}`;
+}
+
+function viewBackup(){
+  return `<h2 class="title">Respaldo</h2><p class="sub">Tus datos viven en este dispositivo (y en tu nube si activas la sincronización). Haz un respaldo de vez en cuando.</p>
+  <div class="panel"><h3>Exportar</h3><p class="help">El archivo JSON incluye todo (fotos y colecciones) y sirve para pasar tu colección de un dispositivo a otro. El CSV abre en Excel o Google Sheets, pero no lleva fotos.</p>
+  <div class="brow"><button class="btn" data-a="exp-json">⬇ Respaldo completo (JSON)</button><button class="btn ghost" data-a="exp-csv">⬇ Tabla (CSV)</button></div></div>
+  <div class="panel"><h3>Importar</h3><p class="help">El JSON agrega o actualiza piezas (las piezas con el mismo identificador se sobrescriben). El CSV agrega piezas nuevas; columnas: nombre, tipo, rareza, coleccion, era, valor_min, valor_max, condicion, fecha, lugar, precio, tengo, descripcion, notas.</p>
+  <div class="brow"><button class="btn ghost" data-a="imp-json">⬆ Importar JSON</button><button class="btn ghost" data-a="imp-csv">⬆ Importar CSV</button></div></div>
+  <div class="panel"><h3>Zona de peligro</h3><p class="help">Borra todas las piezas y colecciones de este dispositivo. Haz un respaldo antes.</p><button class="btn danger" data-a="wipe">Borrar todo</button></div>`;
+}
+
+let lastView='';
+function refreshUI(){if(st.view==='catalogo'||st.view==='mia')fillGrid();else if(st.view!=='sync')render(true)}
+function render(keep){
+  const y=window.scrollY;
+  renderMenu();
+  const v=st.view,app=$('#app');
+  app.innerHTML=v==='dashboard'?viewDash():v==='catalogo'?viewList(false):v==='mia'?viewList(true):v==='colecciones'?viewCols():v==='sync'?viewSync():viewBackup();
+  if(v==='catalogo'||v==='mia')fillGrid();
+  $('.fab').style.display=(v==='respaldo'||v==='sync')?'none':'';
+  window.scrollTo(0,keep&&lastView===v?y:0);
+  lastView=v;
+  Sync.paint();
+}
+function go(v,col){st.view=v;st.q='';st.col=col||'';st.era='';st.tipo='';st.estado='todos';st.sort='recientes';$('#menu').classList.remove('open');render(false)}
+
+/* ---------- Formularios ---------- */
+let curImg='';
+function shrink(file,max){return new Promise((res,rej)=>{
+  const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');
+    c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',0.78))};
+  im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};im.src=u;
+})}
+const sel=(arr,v)=>{const l=(!v||arr.includes(v))?arr:arr.concat([v]);return l.map(x=>`<option value="${esc(x)}" ${x===v?'selected':''}>${esc(x||'—')}</option>`).join('')};
+function setPrev(){const p=$('#fprev');if(p)p.innerHTML=curImg?`<img src="${curImg}" alt="">`:'📷'}
+function wireImg(){
+  $('#imgIn').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{curImg=await shrink(f,e.target.dataset.max|0||900);setPrev()}catch(_){toast('No se pudo leer la imagen')}e.target.value=''};
+}
+function openItem(id){
+  const ed=id?items.find(x=>x.id===id):null,it=ed||blankItem();curImg=it.foto||'';
+  const d=$('#dlg');
+  d.innerHTML=`<form id="frm" autocomplete="off">
+  <div class="fh"><h3>${ed?'Editar pieza':'Agregar pieza'}</h3><button type="button" class="x" data-a="close">✕</button></div>
+  <div class="fprev" id="fprev"></div>
+  <div class="fbtn"><button type="button" class="btn ghost" data-a="pick">📷 Foto</button><button type="button" class="btn ghost" data-a="nofoto">Quitar foto</button></div>
+  <input type="file" id="imgIn" accept="image/*" data-max="800" hidden>
+  <label>Nombre *<input name="nombre" required value="${esc(it.nombre)}"></label>
+  <div class="g2"><label>Tipo<select name="tipo">${sel(TIPOS,it.tipo)}</select></label><label>Rareza<select name="rareza">${sel(RAREZAS,it.rareza)}</select></label></div>
+  <label>Colección<input name="coleccion" list="dl-col" value="${esc(it.coleccion)}"><datalist id="dl-col">${colNames().map(c=>`<option value="${esc(c)}">`).join('')}</datalist></label>
+  <div class="g2"><label>Era<select name="era">${sel(ERAS,it.era)}</select></label><label>Condición<select name="condicion">${sel(CONDS,it.condicion)}</select></label></div>
+  <label class="chk"><input type="checkbox" name="tengo" ${it.tengo?'checked':''}> La tengo</label>
+  <div class="g2"><label>Fecha de compra<input type="date" name="fecha" value="${esc(it.fecha)}"></label><label>Precio pagado ($)<input type="number" step="0.01" min="0" inputmode="decimal" name="precio" value="${it.precio==null?'':it.precio}"></label></div>
+  <label>Dónde la compraste<input name="lugar" value="${esc(it.lugar)}"></label>
+  <div class="g2"><label>Valor mín. ($)<input type="number" step="0.01" min="0" inputmode="decimal" name="vmin" value="${it.vmin==null?'':it.vmin}"></label><label>Valor máx. ($)<input type="number" step="0.01" min="0" inputmode="decimal" name="vmax" value="${it.vmax==null?'':it.vmax}"></label></div>
+  <label>Descripción del catálogo<textarea name="descripcion" rows="3">${esc(it.descripcion)}</textarea></label>
+  <label>Mis notas<textarea name="notas" rows="3">${esc(it.notas)}</textarea></label>
+  <div class="fa"><button class="btn" type="submit">Guardar</button>${ed?`<button type="button" class="btn danger" data-a="del" data-id="${it.id}">Eliminar</button>`:''}</div></form>`;
+  setPrev();wireImg();
+  $('#frm').onsubmit=async e=>{
+    e.preventDefault();const f=new FormData(e.target),g=k=>(f.get(k)||'').toString().trim();
+    const o=Object.assign({},it,{nombre:g('nombre'),tipo:g('tipo'),rareza:g('rareza'),coleccion:g('coleccion'),era:g('era'),condicion:g('condicion'),
+      tengo:f.get('tengo')==='on',fecha:g('fecha'),precio:num(g('precio')),lugar:g('lugar'),vmin:num(g('vmin')),vmax:num(g('vmax')),
+      descripcion:g('descripcion'),notas:g('notas'),foto:curImg});
+    if(!o.nombre)return;
+    try{await saveItem(o);d.close();render(true);toast(ed?'Cambios guardados':'Pieza agregada')}catch(err){console.error(err);toast('No se pudo guardar')}
+  };
+  d.showModal();
+}
+function openCol(id){
+  const ed=id?cols.find(x=>x.id===id):null,c=ed||blankCol();curImg=c.imagen||'';const old=c.nombre;
+  const d=$('#dlg');
+  d.innerHTML=`<form id="frm" autocomplete="off">
+  <div class="fh"><h3>${ed?'Editar colección':'Nueva colección'}</h3><button type="button" class="x" data-a="close">✕</button></div>
+  <div class="fprev" id="fprev"></div>
+  <div class="fbtn"><button type="button" class="btn ghost" data-a="pick">🖼 Imagen</button><button type="button" class="btn ghost" data-a="nofoto">Quitar imagen</button></div>
+  <input type="file" id="imgIn" accept="image/*" data-max="900" hidden>
+  <label>Nombre *<input name="nombre" required value="${esc(c.nombre)}"></label>
+  <div class="g2"><label>Fabricante<input name="fabricante" value="${esc(c.fabricante)}"></label><label>Escala<input name="escala" placeholder="3.75 pulg" value="${esc(c.escala)}"></label></div>
+  <div class="g2"><label>Categoría<input name="categoria" value="${esc(c.categoria)}"></label><label>Año<input name="anio" inputmode="numeric" value="${esc(c.anio)}"></label></div>
+  <label>Descripción<textarea name="descripcion" rows="4">${esc(c.descripcion)}</textarea></label>
+  <div class="fa"><button class="btn" type="submit">Guardar</button>${ed?`<button type="button" class="btn danger" data-a="delcol" data-id="${c.id}">Eliminar</button>`:''}</div></form>`;
+  setPrev();wireImg();
+  $('#frm').onsubmit=async e=>{
+    e.preventDefault();const f=new FormData(e.target),g=k=>(f.get(k)||'').toString().trim();
+    const o=Object.assign({},c,{nombre:g('nombre'),fabricante:g('fabricante'),escala:g('escala'),categoria:g('categoria'),anio:g('anio'),descripcion:g('descripcion'),imagen:curImg});
+    if(!o.nombre)return;
+    if(cols.some(x=>x.id!==o.id&&x.nombre===o.nombre)){toast('Ya existe una colección con ese nombre');return}
+    try{await saveCol(o,ed?old:'');d.close();render(true);toast(ed?'Cambios guardados':'Colección creada')}catch(err){console.error(err);toast('No se pudo guardar')}
+  };
+  d.showModal();
+}
+
+/* ---------- Respaldo ---------- */
+function download(name,type,text){
+  const b=new Blob([text],{type}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+}
+const today=()=>new Date().toISOString().slice(0,10);
+function expJSON(){download(`sw-collection-${today()}.json`,'application/json',JSON.stringify({version:2,exportado:new Date().toISOString(),items,colecciones:cols}));toast('Respaldo descargado')}
+const CSVH=['nombre','tipo','rareza','coleccion','era','valor_min','valor_max','condicion','fecha','lugar','precio','tengo','descripcion','notas'];
+function expCSV(){
+  const q=v=>{v=v==null?'':String(v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const rows=items.map(i=>[i.nombre,i.tipo,i.rareza,i.coleccion,i.era,i.vmin,i.vmax,i.condicion,i.fecha,i.lugar,i.precio,i.tengo?'si':'no',i.descripcion,i.notas].map(q).join(','));
+  download(`sw-collection-${today()}.csv`,'text/csv;charset=utf-8','\ufeff'+CSVH.join(',')+'\n'+rows.join('\n'));toast('CSV descargado');
+}
+function parseCSV(t){
+  const rows=[];let r=[],f='',q=false;
+  if(t.charCodeAt(0)===0xFEFF)t=t.slice(1);
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"')q=true;else if(c===','){r.push(f);f=''}
+    else if(c==='\n'){r.push(f);rows.push(r);r=[];f=''}else if(c!=='\r')f+=c}
+  if(f.length||r.length){r.push(f);rows.push(r)}
+  return rows.filter(x=>x.some(y=>y.trim()!==''));
+}
+async function impJSON(file){
+  let d;try{d=JSON.parse(await file.text())}catch(_){return toast('El archivo no es válido')}
+  const arr=Array.isArray(d)?d:d.items;if(!Array.isArray(arr))return toast('No encontré piezas en el archivo');
+  let n=0;
+  if(Array.isArray(d.colecciones))for(const c of d.colecciones){if(!c||!c.nombre)continue;const o=Object.assign(blankCol(),c);if(!o.id)o.id=uid();
+    const dup=cols.find(x=>x.nombre===o.nombre&&x.id!==o.id);if(dup)o.id=dup.id;
+    await saveCol(o,'')}
+  for(const x of arr){if(!x||!x.nombre)continue;const it=Object.assign(blankItem(),x);if(!it.id)it.id=uid();await saveItem(it);n++}
+  render(false);toast(n+' piezas importadas');
+}
+async function impCSV(file){
+  const rows=parseCSV(await file.text());if(rows.length<2)return toast('El CSV está vacío');
+  const h=rows[0].map(x=>x.trim().toLowerCase());const ix=k=>h.indexOf(k);let n=0;
+  for(const r of rows.slice(1)){
+    const g=k=>{const i=ix(k);return i<0?'':(r[i]||'').trim()};if(!g('nombre'))continue;
+    const it=Object.assign(blankItem(),{nombre:g('nombre'),tipo:TIPOS.includes(g('tipo'))?g('tipo'):(g('tipo')||'Otro'),rareza:g('rareza')||'common',coleccion:g('coleccion'),era:g('era')||'Otro',
+      vmin:num(g('valor_min')),vmax:num(g('valor_max')),condicion:g('condicion'),fecha:g('fecha'),lugar:g('lugar'),precio:num(g('precio')),
+      tengo:ix('tengo')<0?true:/^(si|sí|1|true|yes|x)$/i.test(g('tengo')),descripcion:g('descripcion'),notas:g('notas'),creado:Date.now()+n});
+    await saveItem(it);n++;
+  }
+  render(false);toast(n+' piezas importadas');
+}
+async function wipe(){
+  const sync=!!Sync.info().email;
+  if(!confirm('¿Borrar TODA tu colección de este dispositivo?'+(sync?' Como tienes la sincronización activa, también se borrará en tus otros dispositivos.':'')+' Esto no se puede deshacer.'))return;
+  if(!confirm('¿Seguro? Si no tienes un respaldo, perderás todo.'))return;
+  for(const i of items.slice())await delItem(i.id);
+  for(const c of cols.slice())await delCol(c.id);
+  render(false);toast('Todo borrado');
+}
+
+/* ---------- Sincronización (Firebase) ---------- */
+const FB_VER='10.12.2';
+const RULES=`rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}`;
+async function fbBackend(cfg){
+  const B='https://www.gstatic.com/firebasejs/'+FB_VER+'/';
+  const [A,Au,F]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
+  const app=A.initializeApp(cfg),auth=Au.getAuth(app),db=F.getFirestore(app);
+  let uid=null;
+  return{
+    onUser(cb){return Au.onAuthStateChanged(auth,u=>{uid=u?u.uid:null;cb(u?{uid:u.uid,email:u.email}:null)},()=>cb(null))},
+    signIn:(e,p)=>Au.signInWithEmailAndPassword(auth,e,p),
+    signUp:(e,p)=>Au.createUserWithEmailAndPassword(auth,e,p),
+    signOut:()=>Au.signOut(auth),
+    watch(kind,cb,err){
+      return F.onSnapshot(F.collection(db,'users',uid,kind),
+        snap=>cb(snap.docChanges().map(c=>({type:c.type,id:c.doc.id,data:c.doc.data(),pending:c.doc.metadata.hasPendingWrites})),snap.metadata.fromCache),err);
+    },
+    put:(kind,id,data)=>F.setDoc(F.doc(db,'users',uid,kind,id),data)
+  };
+}
+function parseCfg(t){
+  const o={},re=/["']?(apiKey|authDomain|projectId|storageBucket|messagingSenderId|appId|measurementId)["']?\s*:\s*["']([^"']+)["']/g;let m;
+  while((m=re.exec(t||'')))o[m[1]]=m[2];
+  return(o.apiKey&&o.projectId&&o.appId)?o:null;
+}
+async function copyText(t){try{await navigator.clipboard.writeText(t);toast('Copiado')}catch(_){toast('No se pudo copiar; selecciónalo y cópialo a mano')}}
+
+const Sync=(()=>{
+  const KEY='sw_fb_cfg';
+  let be=null,user=null,status='off',msg='',pending=0,starting=false,unsub=[],first={},remote={items:{},cols:{}};
+  const cfgGet=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(_){return null}};
+  const cfgSet=c=>{try{c?localStorage.setItem(KEY,JSON.stringify(c)):localStorage.removeItem(KEY)}catch(_){}};
+  const live=()=>!!(be&&user);
+  function errMsg(e){
+    const c=(e&&e.code)||'',m=(e&&e.message)||String(e);
+    const T={
+      'auth/invalid-credential':'Correo o contraseña incorrectos','auth/wrong-password':'Correo o contraseña incorrectos','auth/user-not-found':'Correo o contraseña incorrectos',
+      'auth/email-already-in-use':'Ese correo ya tiene cuenta: usa «Iniciar sesión»','auth/weak-password':'La contraseña debe tener al menos 6 caracteres',
+      'auth/invalid-email':'El correo no es válido','auth/operation-not-allowed':'En Firebase activa Authentication → Correo electrónico/contraseña',
+      'auth/network-request-failed':'Sin conexión a internet','auth/too-many-requests':'Demasiados intentos; espera un momento',
+      'auth/invalid-api-key':'La configuración pegada no es válida','auth/unauthorized-domain':'Agrega este sitio en Authentication → Configuración → Dominios autorizados',
+      'permission-denied':'Firestore rechazó el acceso: revisa que pegaste y publicaste las reglas','unavailable':'Sin conexión con Firebase',
+      'not-found':'No existe la base de datos: crea Firestore Database en Firebase'};
+    return T[c]||('Error: '+(c||m));
+  }
+  function label(){
+    if(status==='off')return'Sin configurar';
+    if(status==='connecting')return'Conectando…';
+    if(status==='signedout')return'Sin iniciar sesión';
+    if(status==='offline')return msg||'Sin conexión';
+    if(status==='error')return msg||'Error de sincronización';
+    return pending?`Sincronizando (${pending} pendientes)…`:'Sincronizado';
+  }
+  function paint(){
+    const chip=$('#chip');
+    if(chip){
+      chip.style.display=cfgGet()?'inline-block':'none';
+      const k=status==='live'?(pending?'wait':'live'):status==='connecting'?'wait':status==='error'?'err':'out';
+      chip.textContent={live:'☁ ✓',wait:'☁ …',err:'☁ !',out:'☁ ⊘'}[k];
+      chip.className='chip2 '+{live:'s-live',wait:'s-wait',err:'s-err',out:''}[k];
+      chip.title=label();
+    }
+    const el=$('#syncstat');if(el)el.innerHTML='<b>Estado:</b> '+esc(label());
+  }
+  function pushRaw(kind,id,data){
+    if(!live())return;
+    let txt;try{txt=JSON.stringify(data)}catch(_){return}
+    if(txt.length>900000){data=Object.assign({},data);delete data.foto;delete data.imagen;toast('Una foto es demasiado grande para sincronizarse; se subió sin foto')}
+    pending++;paint();
+    Promise.resolve(be.put(kind,id,data)).then(()=>{pending=Math.max(0,pending-1);paint()},e=>{pending=Math.max(0,pending-1);status='error';msg=errMsg(e);paint()});
+  }
+  const push=(kind,o)=>pushRaw(kind,o.id,o);
+  async function tomb(kind,id){
+    const t={key:kind+':'+id,kind,id,mod:Date.now()};
+    await dbPut('tombs',t);
+    pushRaw(kind,id,{id,deleted:true,mod:t.mod});
+  }
+  async function pushDiff(kind){
+    const arr=kind==='items'?items:cols,rm=remote[kind];
+    for(const o of arr){const r=rm[o.id];if(r===undefined||(o.mod||0)>r)push(kind,o)}
+    for(const t of await dbAll('tombs')){
+      if(t.kind!==kind)continue;const r=rm[t.id];
+      if(r!==undefined&&t.mod>r)pushRaw(kind,t.id,{id:t.id,deleted:true,mod:t.mod});
+    }
+  }
+  async function onDocs(kind,chs,fromCache){
+    const isFirst=first[kind]===false;
+    if(isFirst&&fromCache)return; // instantánea vacía de caché: esperar al servidor
+    let changed=false;
+    for(const ch of chs){
+      if(ch.type==='removed'||ch.pending)continue;
+      const d=ch.data||{},id=ch.id,rm=d.mod||0;
+      if(isFirst)remote[kind][id]=rm;
+      const cur=(kind==='items'?items:cols).find(x=>x.id===id);
+      const t=await dbGet('tombs',kind+':'+id);
+      if(d.deleted){
+        if(cur&&(cur.mod||0)<=rm){
+          await dbDel(kind,id);
+          if(kind==='items')items=items.filter(x=>x.id!==id);else cols=cols.filter(x=>x.id!==id);
+          changed=true;
+        }
+        continue;
+      }
+      if(t){if(t.mod>=rm)continue;await dbDel('tombs',t.key)}
+      if(!cur||(cur.mod||0)<rm){
+        const obj=Object.assign(kind==='items'?blankItem():blankCol(),d);delete obj.deleted;obj.id=id;
+        if(kind==='items')await saveItem(obj,true);else await saveCol(obj,'',true);
+        changed=true;
+      }
+    }
+    if(isFirst){
+      first[kind]=true;await pushDiff(kind);
+      if(first.items&&first.cols){status='live';msg='';paint()}
+    }
+    if(changed)refreshUI();
+  }
+  function unwatch(){unsub.forEach(f=>{try{f()}catch(_){}});unsub=[]}
+  function watch(){
+    unwatch();first={items:false,cols:false};remote={items:{},cols:{}};
+    for(const kind of ['items','cols']){
+      unsub.push(be.watch(kind,(chs,cache)=>{onDocs(kind,chs,cache).catch(e=>console.error(e))},e=>{status='error';msg=errMsg(e);paint()}));
+    }
+  }
+  async function start(){
+    const cfg=cfgGet();
+    if(!cfg){status='off';paint();return}
+    if(be||starting)return;
+    starting=true;status='connecting';paint();
+    try{
+      be=await(window.__swBackend?window.__swBackend(cfg):fbBackend(cfg));
+      be.onUser(u=>{
+        user=u;
+        if(u){status='connecting';watch()}else{unwatch();status='signedout'}
+        paint();if(st.view==='sync')render(true);
+      });
+    }catch(e){be=null;status='offline';msg='No se pudo cargar Firebase. ¿Hay internet?';paint()}
+    starting=false;
+  }
+  return{
+    start,push,tomb,errMsg,cfgGet,paint,
+    info:()=>({cfg:!!cfgGet(),email:user&&user.email,status,msg,pending}),
+    saveCfg(text){const c=parseCfg(text);if(!c)return false;cfgSet(c);be=null;user=null;status='off';return true},
+    async signIn(e,p){if(!be)await start();await be.signIn(e,p)},
+    async signUp(e,p){if(!be)await start();await be.signUp(e,p)},
+    async signOut(){if(be)await be.signOut()},
+    async reset(){unwatch();try{if(be&&user)await be.signOut()}catch(_){}cfgSet(null);be=null;user=null;status='off';paint()},
+    async now(){if(live())watch();else await start()}
+  };
+})();
+
+/* ---------- Eventos ---------- */
+document.addEventListener('click',async e=>{
+  const d=$('#dlg');if(e.target===d){d.close();return}
+  const b=e.target.closest('[data-a]');if(!b)return;
+  const a=b.dataset.a,id=b.dataset.id,v=b.dataset.v;
+  e.stopPropagation&&0;
+  try{
+  switch(a){
+    case 'menu':$('#menu').classList.toggle('open');break;
+    case 'go':go(v);break;
+    case 'gocol':go('catalogo',v);break;
+    case 'tipo':st.tipo=v;render(true);break;
+    case 'estado':st.estado=v;render(true);break;
+    case 'edit':openItem(id);break;
+    case 'editcol':openCol(id);break;
+    case 'add':$('#menu').classList.remove('open');openItem();break;
+    case 'addcol':openCol();break;
+    case 'close':d.close();break;
+    case 'pick':$('#imgIn').click();break;
+    case 'nofoto':curImg='';setPrev();break;
+    case 'expand':b.classList.toggle('open');break;
+    case 'toggle':{const it=items.find(x=>x.id===id);if(it){it.tengo=!it.tengo;if(it.tengo&&!it.fecha)it.fecha=today();await saveItem(it);fillGrid()}break}
+    case 'del':if(confirm('¿Eliminar esta pieza?')){await delItem(id);d.close();render(true);toast('Pieza eliminada')}break;
+    case 'delcol':{const c=cols.find(x=>x.id===id);if(c&&confirm('¿Eliminar la colección "'+c.nombre+'"? Las piezas se quedan, pero sin colección.')){
+      for(const it of items.filter(x=>x.coleccion===c.nombre)){it.coleccion='';await saveItem(it)}
+      await delCol(id);d.close();render(true);toast('Colección eliminada')}break}
+    case 'exp-json':expJSON();break;
+    case 'exp-csv':expCSV();break;
+    case 'imp-json':$('#fileJson').click();break;
+    case 'imp-csv':$('#fileCsv').click();break;
+    case 'wipe':await wipe();break;
+    case 'sync-cfg':{
+      if(!Sync.saveCfg($('#cfgText').value)){toast('No encontré la configuración: pega el bloque completo de firebaseConfig');break}
+      render(true);await Sync.start();break}
+    case 'sync-in':case 'sync-up':{
+      const em=$('#syEmail').value.trim(),pw=$('#syPass').value;
+      if(!em||!pw){toast('Escribe correo y contraseña');break}
+      try{if(a==='sync-in')await Sync.signIn(em,pw);else await Sync.signUp(em,pw);toast(a==='sync-in'?'Sesión iniciada':'Cuenta creada')}
+      catch(err){toast(Sync.errMsg(err))}
+      break}
+    case 'sync-out':await Sync.signOut();render(true);break;
+    case 'sync-off':if(confirm('¿Quitar la sincronización de este dispositivo? Tus datos de aquí se conservan.')){await Sync.reset();render(true)}break;
+    case 'sync-now':Sync.now();toast('Sincronizando…');break;
+    case 'sync-copy':copyText(JSON.stringify(Sync.cfgGet()));break;
+    case 'sync-rules':copyText(RULES);break;
+  }
+  }catch(err){console.error(err);toast('Ocurrió un error')}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='syPass'){const b=$('[data-a="sync-in"]');if(b)b.click()}});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.f==='q'){st.q=t.value;fillGrid()}});
+document.addEventListener('change',e=>{const t=e.target,f=t.dataset&&t.dataset.f;if(!f||f==='q')return;st[f]=t.value;fillGrid()});
+$('#fileJson').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)try{await impJSON(f)}catch(err){console.error(err);toast('No se pudo importar')}};
+$('#fileCsv').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)try{await impCSV(f)}catch(err){console.error(err);toast('No se pudo importar')}};
+
+/* ---------- Instalable como app ---------- */
+function pwa(){
+  try{
+    const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');
+    g.fillStyle='#000';g.fillRect(0,0,512,512);g.fillStyle='#eab308';
+    if(g.roundRect){g.beginPath();g.roundRect(64,64,384,384,84);g.fill()}else g.fillRect(64,64,384,384);
+    g.fillStyle='#111';g.font='900 190px system-ui,Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('SW',256,278);
+    const png=c.toDataURL('image/png');
+    [['apple-touch-icon'],['icon']].forEach(([rel])=>{const l=document.createElement('link');l.rel=rel;l.href=png;document.head.appendChild(l)});
+    if(/^https?:/.test(location.protocol)){
+      const m={name:'Star Wars Collection',short_name:'SW Collection',start_url:location.href.split('#')[0],display:'standalone',background_color:'#000000',theme_color:'#000000',icons:[{src:png,sizes:'512x512',type:'image/png'}]};
+      const l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'application/manifest+json'}));document.head.appendChild(l);
+    }
+  }catch(_){}
+}
+
+/* ---------- Inicio ---------- */
+async function init(){
+  pwa();
+  try{
+    dbp=openDB();
+    items=await dbAll('items');cols=await dbAll('cols');
+    let seeded=false;try{seeded=!!localStorage.getItem('sw_seeded')}catch(_){}
+    if(!items.length&&!cols.length&&!seeded){
+      const s=seed();items=s.its;cols=s.cs;await dbPutMany('items',items);await dbPutMany('cols',cols);
+      try{localStorage.setItem('sw_seeded','1')}catch(_){}
+    }
+    for(const n of [...new Set(items.map(i=>i.coleccion).filter(Boolean))])await ensureCol(n);
+    if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+  }catch(err){
+    console.error(err);toast('No se pudo abrir el almacenamiento: los cambios no se guardarán');
+    if(!items.length){const s=seed();items=s.its;cols=s.cs}
+  }
+  render(false);
+  Sync.start();
+  window.addEventListener('online',()=>Sync.start());
+}
+init();
+})();
+</script>
+</body>
+</html>
