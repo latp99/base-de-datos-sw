@@ -126,6 +126,20 @@ pre{background:#060a16;border:1px solid var(--bd);border-radius:12px;padding:12p
 .st{padding:10px 14px;border-radius:12px;background:#0a1020;border:1px solid var(--bd);margin-bottom:12px;font-size:15px}
 textarea.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
 details summary{cursor:pointer;font-weight:700;font-size:18px}
+
+.slides{position:absolute;inset:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.slides::-webkit-scrollbar{display:none}
+.slides img{flex:0 0 100%;width:100%;height:100%;object-fit:cover;scroll-snap-align:center}
+.arrow{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:28px;line-height:1;cursor:pointer;display:grid;place-items:center;padding-bottom:4px}
+.arrow.l{left:8px}.arrow.r{right:8px}
+.cnt{position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.65);color:#fff;font-size:12px;padding:2px 8px;border-radius:99px}
+.lbl{font-size:13px;color:var(--mu);margin-bottom:6px}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.slot{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:#0a1020;border:1px dashed var(--bd);display:flex;align-items:center;justify-content:center;color:var(--mu)}
+.slot img{width:100%;height:100%;object-fit:cover}
+.slot.add{cursor:pointer;font-size:26px;border-color:var(--y);color:var(--y);flex-direction:column;gap:2px;font-family:inherit}
+.slot.add span{font-size:12px}
+.slotx{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.75);color:#fff;cursor:pointer;font-size:13px}
 </style>
 </head>
 <body>
@@ -162,6 +176,7 @@ const num=v=>{const n=parseFloat(v);return isFinite(n)?n:null};
 const money=n=>'$'+Number(n).toLocaleString('en-US',{minimumFractionDigits:(Math.round(n*100)%100)?2:0,maximumFractionDigits:2});
 const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const fdate=iso=>{if(!iso)return'';const p=String(iso).split('-').map(Number);if(p.length<3||!p[0])return iso;return p[2]+' '+MESES[p[1]-1]+' '+p[0]};
+const photos=it=>Array.isArray(it.fotos)&&it.fotos.length?it.fotos:(it.foto?[it.foto]:[]);
 const dkey=it=>it.fecha?(Date.parse(it.fecha)||it.creado||0):(it.creado||0);
 let toastT;
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600)}
@@ -191,7 +206,7 @@ const dbPutMany=(s,arr)=>tx(s,'readwrite',o=>{arr.forEach(x=>o.put(x))});
 /* ---------- Datos ---------- */
 let items=[],cols=[];
 const st={view:'dashboard',q:'',col:'',era:'',tipo:'',estado:'todos',sort:'recientes'};
-const blankItem=()=>({id:uid(),nombre:'',tipo:'Figura',rareza:'common',coleccion:'',era:'Otro',vmin:null,vmax:null,condicion:'',fecha:'',lugar:'',precio:null,tengo:true,descripcion:'',notas:'',foto:'',creado:Date.now(),mod:0});
+const blankItem=()=>({id:uid(),nombre:'',tipo:'Figura',rareza:'common',coleccion:'',era:'Otro',vmin:null,vmax:null,condicion:'',fecha:'',lugar:'',precio:null,tengo:true,descripcion:'',notas:'',foto:'',fotos:[],creado:Date.now(),mod:0});
 const blankCol=()=>({id:uid(),nombre:'',fabricante:'',escala:'',categoria:'',anio:'',descripcion:'',imagen:'',mod:0});
 
 function seed(){
@@ -272,7 +287,7 @@ function viewDash(){
     ${stat('Valor estimado',money(est),'punto medio de los rangos de valor de tus piezas',true)}
   </div>
   <div class="panel"><h3>Progreso por Colección</h3>${names.length?names.map(progRow).join(''):'<p class="help">Aún no hay colecciones con piezas.</p>'}</div>
-  <div class="panel"><h3>Últimas Adquisiciones</h3>${last.length?`<div class="tiles">${last.map(i=>`<div class="tile" data-a="go" data-v="mia">${i.foto?`<img src="${i.foto}" alt="">`:'<div class="noimg" style="font-size:40px">★</div>'}<span>${esc(i.nombre)}</span></div>`).join('')}</div>`:'<p class="help">Cuando marques piezas como adquiridas aparecerán aquí.</p>'}</div>`;
+  <div class="panel"><h3>Últimas Adquisiciones</h3>${last.length?`<div class="tiles">${last.map(i=>`<div class="tile" data-a="go" data-v="mia">${photos(i)[0]?`<img src="${photos(i)[0]}" alt="">`:'<div class="noimg" style="font-size:40px">★</div>'}<span>${esc(i.nombre)}</span></div>`).join('')}</div>`:'<p class="help">Cuando marques piezas como adquiridas aparecerán aquí.</p>'}</div>`;
 }
 
 function viewList(mine){
@@ -282,7 +297,7 @@ function viewList(mine){
                    :`<select data-f="era">${opt(ERAS,st.era,'Todas las eras')}</select>`;
   const estado=mine?'':`<div class="chips">${[['todos','Todos'],['tengo','Tengo'],['faltan','Me faltan']].map(([v,l])=>`<button class="chip ${st.estado===v?'on':''}" data-a="estado" data-v="${v}">${l}</button>`).join('')}</div>`;
   return `<h2 class="title">${mine?'Mi Colección':'Catálogo'}</h2>
-  <p class="sub">${mine?'Aquí se muestran todas las piezas que has adquirido':'Agrega aquí cuando ya tengas tu figura, nave, etc.'}</p>
+  <p class="sub">${mine?'Aquí se muestran todas las piezas que has adquirido':'Toca el círculo de una pieza cuando ya la tengas para agregarla a Mi Colección.'}</p>
   <div class="panel" style="margin-top:0"><div class="frow">
     <input type="search" data-f="q" placeholder="${mine?'Buscar en mi colección…':'Buscar por nombre o personaje…'}" value="${esc(st.q)}">
     <select data-f="col">${opt(colNames(),st.col,'Todas las colecciones')}</select>${second}</div>
@@ -311,10 +326,16 @@ function filtered(mine){
 }
 const rcls=r=>'t-'+(r==='ultra rare'?'ultra':r);
 const ccls=c=>/^Mint/.test(c)?'c-mint':(c==='Excelente'||c==='Bueno')?'c-ok':c==='Regular'?'c-reg':c==='Malo'?'c-bad':'';
+function picHTML(it,mine){
+  const ps=photos(it);
+  const imgs=ps.length?`<div class="slides">${ps.map(p=>`<img loading="lazy" src="${p}" alt="${esc(it.nombre)}">`).join('')}</div>`:'<div class="noimg">★</div>';
+  const nav=ps.length>1?`<button class="arrow l" data-a="slide" data-d="-1" aria-label="Foto anterior">‹</button><button class="arrow r" data-a="slide" data-d="1" aria-label="Foto siguiente">›</button><span class="cnt">1/${ps.length}</span>`:'';
+  const edit=mine?'':`<button class="ico edit" data-a="edit" data-id="${it.id}" title="Editar los datos de la pieza">✎</button>`;
+  const chk=mine?'':`<button class="ico chk ${it.tengo?'on':''}" data-a="acq" data-id="${it.id}" title="${it.tengo?'Ver o editar mis datos':'Ya la tengo: agregar a Mi Colección'}">${it.tengo?'✓':''}</button>`;
+  return `<div class="pic">${imgs}${nav}${edit}${chk}</div>`;
+}
 function card(it,mine){
-  const pic=`<div class="pic">${it.foto?`<img loading="lazy" src="${it.foto}" alt="${esc(it.nombre)}">`:'<div class="noimg">★</div>'}
-    <button class="ico edit" data-a="edit" data-id="${it.id}" title="Editar">✎</button>
-    ${mine?'':`<button class="ico chk ${it.tengo?'on':''}" data-a="toggle" data-id="${it.id}" title="${it.tengo?'La tengo':'Me falta'}">${it.tengo?'✓':''}</button>`}</div>`;
+  const pic=picHTML(it,mine);
   let body;
   if(mine){
     body=`<div class="name">${esc(it.nombre)}</div><div>${it.condicion?`<span class="tag ${ccls(it.condicion)}">${esc(it.condicion)}</span>`:''}<span class="tag">${esc(it.tipo)}</span></div>
@@ -411,11 +432,11 @@ function go(v,col){st.view=v;st.q='';st.col=col||'';st.era='';st.tipo='';st.esta
 
 /* ---------- Formularios ---------- */
 let curImg='';
-function shrink(file,max){return new Promise((res,rej)=>{
+function shrink(file,max,q){return new Promise((res,rej)=>{
   const u=URL.createObjectURL(file),im=new Image();
   im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');
     c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
-    URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',0.78))};
+    URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',q||0.78))};
   im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};im.src=u;
 })}
 const sel=(arr,v)=>{const l=(!v||arr.includes(v))?arr:arr.concat([v]);return l.map(x=>`<option value="${esc(x)}" ${x===v?'selected':''}>${esc(x||'—')}</option>`).join('')};
@@ -423,17 +444,40 @@ function setPrev(){const p=$('#fprev');if(p)p.innerHTML=curImg?`<img src="${curI
 function wireImg(){
   $('#imgIn').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{curImg=await shrink(f,e.target.dataset.max|0||900);setPrev()}catch(_){toast('No se pudo leer la imagen')}e.target.value=''};
 }
+let curImgs=[];
+function renderSlots(){
+  const el=$('#slots');if(!el)return;
+  let h='';
+  for(let i=0;i<3;i++){
+    if(curImgs[i])h+=`<div class="slot"><img src="${curImgs[i]}" alt=""><button type="button" class="slotx" data-a="rmfoto" data-i="${i}" aria-label="Quitar foto">✕</button></div>`;
+    else if(i===curImgs.length)h+=`<button type="button" class="slot add" data-a="pick">📷<span>Agregar</span></button>`;
+    else h+='<div class="slot"></div>';
+  }
+  el.innerHTML=h;
+}
+function wireImgs(){
+  $('#imgIn').onchange=async e=>{
+    const files=[...e.target.files];e.target.value='';let skipped=0;
+    for(const f of files){
+      if(curImgs.length>=3){skipped++;continue}
+      try{curImgs.push(await shrink(f,720,0.72))}catch(_){toast('No se pudo leer una imagen')}
+    }
+    if(skipped)toast('Máximo 3 fotos por pieza');
+    renderSlots();
+  };
+}
+const slotsHTML='<div><div class="lbl">Fotos (hasta 3)</div><div class="slots" id="slots"></div></div><input type="file" id="imgIn" accept="image/*" multiple hidden>';
+
 function openItem(id){
-  const ed=id?items.find(x=>x.id===id):null,it=ed||blankItem();curImg=it.foto||'';
+  const ed=id?items.find(x=>x.id===id):null,it=ed||blankItem();curImgs=photos(it).slice();
   const d=$('#dlg');
   d.innerHTML=`<form id="frm" autocomplete="off">
   <div class="fh"><h3>${ed?'Editar pieza':'Agregar pieza'}</h3><button type="button" class="x" data-a="close">✕</button></div>
-  <div class="fprev" id="fprev"></div>
-  <div class="fbtn"><button type="button" class="btn ghost" data-a="pick">📷 Foto</button><button type="button" class="btn ghost" data-a="nofoto">Quitar foto</button></div>
-  <input type="file" id="imgIn" accept="image/*" data-max="800" hidden>
+  ${slotsHTML}
   <label>Nombre *<input name="nombre" required value="${esc(it.nombre)}"></label>
   <div class="g2"><label>Tipo<select name="tipo">${sel(TIPOS,it.tipo)}</select></label><label>Rareza<select name="rareza">${sel(RAREZAS,it.rareza)}</select></label></div>
-  <label>Colección<input name="coleccion" list="dl-col" value="${esc(it.coleccion)}"><datalist id="dl-col">${colNames().map(c=>`<option value="${esc(c)}">`).join('')}</datalist></label>
+  <label>Colección<select name="coleccion_sel"><option value="">— Sin colección —</option>${colNames().map(n=>`<option value="${esc(n)}" ${n===it.coleccion?'selected':''}>${esc(n)}</option>`).join('')}<option value="__new">＋ Nueva colección…</option></select></label>
+  <label id="newColWrap" style="display:none">Nombre de la nueva colección<input name="coleccion_new" placeholder="Ej. Power of the Force"></label>
   <div class="g2"><label>Era<select name="era">${sel(ERAS,it.era)}</select></label><label>Condición<select name="condicion">${sel(CONDS,it.condicion)}</select></label></div>
   <label class="chk"><input type="checkbox" name="tengo" ${it.tengo?'checked':''}> La tengo</label>
   <div class="g2"><label>Fecha de compra<input type="date" name="fecha" value="${esc(it.fecha)}"></label><label>Precio pagado ($)<input type="number" step="0.01" min="0" inputmode="decimal" name="precio" value="${it.precio==null?'':it.precio}"></label></div>
@@ -442,14 +486,40 @@ function openItem(id){
   <label>Descripción del catálogo<textarea name="descripcion" rows="3">${esc(it.descripcion)}</textarea></label>
   <label>Mis notas<textarea name="notas" rows="3">${esc(it.notas)}</textarea></label>
   <div class="fa"><button class="btn" type="submit">Guardar</button>${ed?`<button type="button" class="btn danger" data-a="del" data-id="${it.id}">Eliminar</button>`:''}</div></form>`;
-  setPrev();wireImg();
+  renderSlots();wireImgs();
+  const csel=$('#frm [name=coleccion_sel]');
+  csel.onchange=()=>{const w=$('#newColWrap'),nw=csel.value==='__new';w.style.display=nw?'flex':'none';if(nw)$('#frm [name=coleccion_new]').focus()};
   $('#frm').onsubmit=async e=>{
     e.preventDefault();const f=new FormData(e.target),g=k=>(f.get(k)||'').toString().trim();
-    const o=Object.assign({},it,{nombre:g('nombre'),tipo:g('tipo'),rareza:g('rareza'),coleccion:g('coleccion'),era:g('era'),condicion:g('condicion'),
+    const cs=g('coleccion_sel'),coleccion=cs==='__new'?g('coleccion_new'):cs;
+    if(cs==='__new'&&!coleccion){toast('Escribe el nombre de la nueva colección');return}
+    const o=Object.assign({},it,{nombre:g('nombre'),tipo:g('tipo'),rareza:g('rareza'),coleccion,era:g('era'),condicion:g('condicion'),
       tengo:f.get('tengo')==='on',fecha:g('fecha'),precio:num(g('precio')),lugar:g('lugar'),vmin:num(g('vmin')),vmax:num(g('vmax')),
-      descripcion:g('descripcion'),notas:g('notas'),foto:curImg});
+      descripcion:g('descripcion'),notas:g('notas'),fotos:curImgs.slice(),foto:''});
     if(!o.nombre)return;
     try{await saveItem(o);d.close();render(true);toast(ed?'Cambios guardados':'Pieza agregada')}catch(err){console.error(err);toast('No se pudo guardar')}
+  };
+  d.showModal();
+}
+
+function openAcq(id){
+  const it=items.find(x=>x.id===id);if(!it)return;
+  curImgs=photos(it).slice();
+  const d=$('#dlg');
+  d.innerHTML=`<form id="frm" autocomplete="off">
+  <div class="fh"><h3>${it.tengo?'Mi pieza':'¡Ya la tengo!'}</h3><button type="button" class="x" data-a="close">✕</button></div>
+  <div class="name" style="font-size:15px">${esc(it.nombre)}</div>
+  ${slotsHTML}
+  <label>Condición<select name="condicion">${sel(CONDS,it.condicion)}</select></label>
+  <div class="g2"><label>Fecha de compra<input type="date" name="fecha" value="${esc(it.fecha||today())}"></label><label>Precio pagado ($)<input type="number" step="0.01" min="0" inputmode="decimal" name="precio" value="${it.precio==null?'':it.precio}"></label></div>
+  <label>Dónde la compraste<input name="lugar" value="${esc(it.lugar)}"></label>
+  <label>Mis notas<textarea name="notas" rows="4">${esc(it.notas)}</textarea></label>
+  <div class="fa"><button class="btn" type="submit">Guardar</button>${it.tengo?`<button type="button" class="btn danger" data-a="unown" data-id="${it.id}">Quitar de mi colección</button>`:''}</div></form>`;
+  renderSlots();wireImgs();
+  $('#frm').onsubmit=async e=>{
+    e.preventDefault();const f=new FormData(e.target),g=k=>(f.get(k)||'').toString().trim();
+    const o=Object.assign({},it,{condicion:g('condicion'),fecha:g('fecha'),precio:num(g('precio')),lugar:g('lugar'),notas:g('notas'),tengo:true,fotos:curImgs.slice(),foto:''});
+    try{await saveItem(o);d.close();render(true);toast(it.tengo?'Cambios guardados':'Agregada a Mi Colección ✓')}catch(err){console.error(err);toast('No se pudo guardar')}
   };
   d.showModal();
 }
@@ -567,7 +637,7 @@ async function copyText(t){try{await navigator.clipboard.writeText(t);toast('Cop
 
 const Sync=(()=>{
   const KEY='sw_fb_cfg';
-  let be=null,user=null,status='off',msg='',pending=0,starting=false,unsub=[],first={},remote={items:{},cols:{}};
+  let be=null,user=null,status='off',msg='',pending=0,startP=null,unsub=[],first={},remote={items:{},cols:{}};
   const cfgGet=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(_){return null}};
   const cfgSet=c=>{try{c?localStorage.setItem(KEY,JSON.stringify(c)):localStorage.removeItem(KEY)}catch(_){}};
   const live=()=>!!(be&&user);
@@ -605,7 +675,13 @@ const Sync=(()=>{
   function pushRaw(kind,id,data){
     if(!live())return;
     let txt;try{txt=JSON.stringify(data)}catch(_){return}
-    if(txt.length>900000){data=Object.assign({},data);delete data.foto;delete data.imagen;toast('Una foto es demasiado grande para sincronizarse; se subió sin foto')}
+    if(txt.length>900000){
+      data=Object.assign({},data);
+      if(Array.isArray(data.fotos)){const f=data.fotos.slice();
+        while(f.length&&JSON.stringify(Object.assign({},data,{fotos:f})).length>900000)f.pop();
+        data.fotos=f;data.foto=''}
+      else{delete data.foto;delete data.imagen}
+      toast('Alguna foto es demasiado grande para sincronizarse; se subió sin ella')}
     pending++;paint();
     Promise.resolve(be.put(kind,id,data)).then(()=>{pending=Math.max(0,pending-1);paint()},e=>{pending=Math.max(0,pending-1);status='error';msg=errMsg(e);paint()});
   }
@@ -626,6 +702,7 @@ const Sync=(()=>{
   async function onDocs(kind,chs,fromCache){
     const isFirst=first[kind]===false;
     if(isFirst&&fromCache)return; // instantánea vacía de caché: esperar al servidor
+    if(isFirst)first[kind]='pending';
     let changed=false;
     for(const ch of chs){
       if(ch.type==='removed'||ch.pending)continue;
@@ -658,30 +735,34 @@ const Sync=(()=>{
   function watch(){
     unwatch();first={items:false,cols:false};remote={items:{},cols:{}};
     for(const kind of ['items','cols']){
-      unsub.push(be.watch(kind,(chs,cache)=>{onDocs(kind,chs,cache).catch(e=>console.error(e))},e=>{status='error';msg=errMsg(e);paint()}));
+      unsub.push(be.watch(kind,(chs,cache)=>{onDocs(kind,chs,cache).catch(e=>{console.error(e);if(first[kind]==='pending')first[kind]=false})},e=>{status='error';msg=errMsg(e);paint()}));
     }
   }
-  async function start(){
+  function start(){
+    if(be)return Promise.resolve();
+    if(startP)return startP;
+    startP=doStart().finally(()=>{startP=null});
+    return startP;
+  }
+  async function doStart(){
     const cfg=cfgGet();
     if(!cfg){status='off';paint();return}
-    if(be||starting)return;
-    starting=true;status='connecting';paint();
+    status='connecting';paint();
     try{
       be=await(window.__swBackend?window.__swBackend(cfg):fbBackend(cfg));
       be.onUser(u=>{
-        user=u;
+        const had=!!(user&&user.email);user=u;
         if(u){status='connecting';watch()}else{unwatch();status='signedout'}
-        paint();if(st.view==='sync')render(true);
+        paint();if(st.view==='sync'&&had!==!!(u&&u.email))render(true); // no borrar lo que el usuario está escribiendo
       });
     }catch(e){be=null;status='offline';msg='No se pudo cargar Firebase. ¿Hay internet?';paint()}
-    starting=false;
   }
   return{
     start,push,tomb,errMsg,cfgGet,paint,
     info:()=>({cfg:!!cfgGet(),email:user&&user.email,status,msg,pending}),
     saveCfg(text){const c=parseCfg(text);if(!c)return false;cfgSet(c);be=null;user=null;status='off';return true},
-    async signIn(e,p){if(!be)await start();await be.signIn(e,p)},
-    async signUp(e,p){if(!be)await start();await be.signUp(e,p)},
+    async signIn(e,p){await start();if(!be)throw new Error('No se pudo conectar con Firebase. ¿Hay internet?');await be.signIn(e,p)},
+    async signUp(e,p){await start();if(!be)throw new Error('No se pudo conectar con Firebase. ¿Hay internet?');await be.signUp(e,p)},
     async signOut(){if(be)await be.signOut()},
     async reset(){unwatch();try{if(be&&user)await be.signOut()}catch(_){}cfgSet(null);be=null;user=null;status='off';paint()},
     async now(){if(live())watch();else await start()}
@@ -709,7 +790,14 @@ document.addEventListener('click',async e=>{
     case 'pick':$('#imgIn').click();break;
     case 'nofoto':curImg='';setPrev();break;
     case 'expand':b.classList.toggle('open');break;
-    case 'toggle':{const it=items.find(x=>x.id===id);if(it){it.tengo=!it.tengo;if(it.tengo&&!it.fecha)it.fecha=today();await saveItem(it);fillGrid()}break}
+    case 'acq':openAcq(id);break;
+    case 'rmfoto':curImgs.splice(+b.dataset.i,1);renderSlots();break;
+    case 'unown':{if(confirm('¿Quitar esta pieza de Mi Colección? Tus datos se conservan, pero pasará a «Me faltan».')){
+      const it=items.find(x=>x.id===id);if(it){it.tengo=false;await saveItem(it);d.close();render(true);toast('Quitada de Mi Colección')}}break}
+    case 'slide':{
+      const sl=b.closest('.pic').querySelector('.slides');if(!sl)break;
+      const w=sl.clientWidth||1,n=sl.children.length,i=Math.round(sl.scrollLeft/w),j=(i+(+b.dataset.d)+n)%n;
+      sl.scrollTo({left:j*w,behavior:'smooth'});break}
     case 'del':if(confirm('¿Eliminar esta pieza?')){await delItem(id);d.close();render(true);toast('Pieza eliminada')}break;
     case 'delcol':{const c=cols.find(x=>x.id===id);if(c&&confirm('¿Eliminar la colección "'+c.nombre+'"? Las piezas se quedan, pero sin colección.')){
       for(const it of items.filter(x=>x.coleccion===c.nombre)){it.coleccion='';await saveItem(it)}
@@ -737,6 +825,8 @@ document.addEventListener('click',async e=>{
   }catch(err){console.error(err);toast('Ocurrió un error')}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='syPass'){const b=$('[data-a="sync-in"]');if(b)b.click()}});
+document.addEventListener('scroll',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('slides')){
+  const w=t.clientWidth||1,c=t.parentNode.querySelector('.cnt');if(c)c.textContent=(Math.round(t.scrollLeft/w)+1)+'/'+t.children.length}},true);
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.f==='q'){st.q=t.value;fillGrid()}});
 document.addEventListener('change',e=>{const t=e.target,f=t.dataset&&t.dataset.f;if(!f||f==='q')return;st[f]=t.value;fillGrid()});
 $('#fileJson').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)try{await impJSON(f)}catch(err){console.error(err);toast('No se pudo importar')}};
