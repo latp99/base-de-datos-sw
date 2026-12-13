@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -157,6 +158,24 @@ details summary{cursor:pointer;font-weight:700;font-size:18px}
 .lbx{position:absolute;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:3;height:44px;padding:0 16px;border-radius:99px;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:16px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:8px}
 .lbt{position:absolute;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));text-align:center;color:#cfd6ea;font-size:14px;padding:0 20px;z-index:2;pointer-events:none}
 .lb .arrow{z-index:3;width:46px;height:46px}
+
+.ph{font-size:16px;margin:18px 0 6px;color:var(--tx)}.ph:first-of-type{margin-top:4px}
+.tag{font-size:11px;font-weight:700;background:var(--y);color:#111;border-radius:99px;padding:2px 8px;vertical-align:middle;margin-left:6px}.tag.gr{background:#1a2238;color:var(--mu)}
+.pastebox{min-height:84px;border:2px dashed var(--bd);border-radius:14px;padding:12px;background:#0a1020;color:var(--tx);font-size:15px;max-height:140px;overflow:auto;word-break:break-word}
+.pastebox:empty:before{content:attr(data-ph);color:var(--mu)}
+#impOut label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mu);margin-top:12px}
+#impOut label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:var(--tx)}
+#impOut label.chk input{width:22px;height:22px;flex:none}
+#impOut .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:520px){#impOut .two{grid-template-columns:1fr}}
+.mapbox{border:1px solid var(--bd);border-radius:14px;overflow:hidden;margin:6px 0 4px}
+.mrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--bd)}
+.mrow:last-child{border:0}.mh2{min-width:0}.mh2 b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mh2 small{display:block;color:var(--mu);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mrow select{padding:9px 10px;font-size:14px}
+.prv{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--bd)}
+.prv img,.prv>span{width:52px;height:52px;border-radius:10px;object-fit:cover;background:#0a1020;display:grid;place-items:center;flex:none}
+.prv div{min-width:0}.prv b{display:block;font-size:15px}.prv small{color:var(--mu);font-size:12px}
+.btn:disabled{opacity:.45;cursor:default}
 </style>
 </head>
 <body>
@@ -172,6 +191,7 @@ details summary{cursor:pointer;font-weight:700;font-size:18px}
 <div id="toast"></div>
 <input type="file" id="fileJson" accept=".json,application/json" hidden>
 <input type="file" id="fileCsv" accept=".csv,text/csv" hidden>
+<input type="file" id="fileImp" hidden>
 
 <script>
 (()=>{
@@ -286,7 +306,7 @@ const colNames=()=>[...new Set([...cols.map(c=>c.nombre),...items.map(i=>i.colec
 const colStats=name=>{const a=items.filter(i=>i.coleccion===name);const h=a.filter(i=>i.tengo).length;return{have:h,total:a.length,pct:a.length?Math.round(h*100/a.length):0}};
 
 /* ---------- Vistas ---------- */
-const NAV=[['dashboard','▦  Dashboard'],['catalogo','📖  Catálogo'],['mia','★  Mi Colección'],['colecciones','🗂  Colecciones'],['add','＋  Agregar Item'],['sync','☁  Sincronización'],['respaldo','💾  Respaldo']];
+const NAV=[['dashboard','▦  Dashboard'],['catalogo','📖  Catálogo'],['mia','★  Mi Colección'],['colecciones','🗂  Colecciones'],['add','＋  Agregar Item'],['importar','⬆  Importar colección'],['sync','☁  Sincronización'],['respaldo','💾  Respaldo']];
 function renderMenu(){
   $('#menu').innerHTML='<div class="mh"><div class="logo">SW</div><div><h1>Star Wars Collection</h1><small>El Poder de tu colección</small></div><button class="burger" data-a="menu">✕</button></div>'+
   NAV.map(([v,l])=>v==='add'?`<button class="mi" data-a="add">${l}</button>`:`<button class="mi ${st.view===v?'on':''}" data-a="go" data-v="${v}">${l}</button>`).join('');
@@ -464,16 +484,17 @@ function viewBackup(){
 
 let lastView='';
 function fitMoney(){document.querySelectorAll('.stat .n.money').forEach(el=>{el.style.fontSize='';el.style.whiteSpace='nowrap';let f=parseFloat(getComputedStyle(el).fontSize);while(el.scrollWidth>el.clientWidth&&f>14){f-=1;el.style.fontSize=f+'px'}})}
-function refreshUI(){if(st.view==='catalogo'||st.view==='mia')fillGrid();else if(st.view!=='sync')render(true)}
+function refreshUI(){if(st.view==='catalogo'||st.view==='mia')fillGrid();else if(st.view!=='sync'&&st.view!=='importar')render(true)}
 function render(keep){
   const y=window.scrollY;
   renderMenu();
   const v=st.view,app=$('#app');
-  app.innerHTML=v==='dashboard'?viewDash():v==='catalogo'?viewList(false):v==='mia'?viewList(true):v==='colecciones'?viewCols():v==='sync'?viewSync():viewBackup();
+  app.innerHTML=v==='dashboard'?viewDash():v==='catalogo'?viewList(false):v==='mia'?viewList(true):v==='colecciones'?viewCols():v==='sync'?viewSync():v==='importar'?viewImport():viewBackup();
   if(v==='catalogo'||v==='mia')fillGrid();
   window.scrollTo(0,keep&&lastView===v?y:0);
   lastView=v;
   Sync.paint();
+  if(v==='importar')impUI();
   fitMoney();
 }
 function go(v,col){st.view=v;st.q='';st.col=col||'';st.era='';st.tipo='';st.estado='todos';st.sort='recientes';$('#menu').classList.remove('open');render(false)}
@@ -605,6 +626,277 @@ function openCol(id){
   d.showModal();
 }
 
+/* ---------- Importar colecciones ---------- */
+const IMPF=[['','— No usar —'],['nombre','Nombre'],['tipo','Tipo'],['coleccion','Colección'],['era','Era'],['rareza','Rareza'],['condicion','Condición'],['fecha','Fecha de compra'],['lugar','Lugar de compra'],['precio','Precio pagado'],['vmin','Valor mínimo'],['vmax','Valor máximo'],['tengo','¿La tengo?'],['descripcion','Descripción'],['notas','Notas'],['+notas','Añadir a las notas'],['foto','Foto (enlace)'],['link','Enlace de la pieza']];
+const IMPSYN=[['nombre',/^(nombre|name|title|titulo|figure|figura|item|pieza|producto|product|character|personaje)\b/],['tipo',/^(tipo|type|categoria|category|kind)\b/],
+ ['coleccion',/^(coleccion|collection|line|linea|toyline|toy line|serie|series)\b/],['era',/^(era|epoca|movie|pelicula|film)\b/],['rareza',/^(rareza|rarity)\b/],
+ ['condicion',/^(condicion|condition|estado)\b/],['fecha',/^(fecha|date|purchase date|bought)/],['lugar',/^(lugar|donde|store|tienda|where|shop|vendor)\b/],
+ ['precio',/^(precio|price|paid|cost|costo|msrp|retail)/],['vmin',/^(valor.?min|min.?value|value.?min|low)/],['vmax',/^(valor.?max|max.?value|value.?max|high)/],
+ ['tengo',/^(tengo|owned|own|have|poseo|collected)\b/],['descripcion',/^(descripcion|description|desc|summary|details)\b/],['notas',/^(notas|notes|note|comments|comentarios|remarks)\b/],
+ ['foto',/^(foto|image|img|imagen|picture|photo|thumbnail|thumb|url foto|image url)/],['link',/^(enlace|link|url|href)\b/]];
+const noAcc=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+let IMP=null,IMP_LAST=null;
+try{IMP_LAST=JSON.parse(localStorage.getItem('sw_last_imp')||'null')}catch(_){}
+
+function detectDelim(t){
+  const L=t.split(/\r?\n/).filter(x=>x.trim()).slice(0,6);if(L.length<2)return null;
+  let best=null,bc=0;
+  for(const d of [',',';','\t','|']){const c=L.map(l=>l.split(d).length-1);const mn=Math.min(...c);
+    if(mn>=1&&c.every(x=>x===c[0]||Math.abs(x-c[0])<=1)&&mn>bc){best=d;bc=mn}}
+  return best;
+}
+function impFromText(t,title){
+  t=String(t||'');
+  const d=detectDelim(t);
+  if(d){const rows=parseCSV(t,d);if(rows.length>=2)return {kind:'table',raw:rows,title,hdr:true}}
+  const names=t.split(/\r?\n/).map(x=>x.replace(/^\s*(\d+[\.\)]|[-*•·])\s+/,'').trim()).filter(x=>x&&x.length<=140);
+  if(!names.length)return null;
+  return {kind:'fixed',headers:['Nombre'],raw:names.map(n=>[n]),title,hdr:false};
+}
+function impFromHTML(html,base,title){
+  const doc=new DOMParser().parseFromString(html,'text/html');
+  const abs=u=>{if(!u)return'';u=String(u).trim();try{const x=new URL(u,base||undefined);return /^https?:$/.test(x.protocol)?x.href:''}catch(_){return''}};
+  const imgOf=im=>{if(!im)return'';let s=im.getAttribute('src')||im.getAttribute('data-src')||im.getAttribute('data-original')||'';if(!s||/^data:/.test(s)){const ss=im.getAttribute('srcset')||im.getAttribute('data-srcset');if(ss)s=ss.split(',')[0].trim().split(/\s+/)[0]}return abs(s)};
+  const clean=s=>String(s||'').replace(/\s+/g,' ').trim();
+  const ttl=clean((doc.querySelector('title')||{}).textContent)||title||'';
+  let tiles=[];
+  const seen=new Set();
+  doc.querySelectorAll('a[href]').forEach(a=>{
+    const im=a.querySelector('img');if(!im)return;
+    const href=abs(a.getAttribute('href')),foto=imgOf(im);
+    let name=clean(im.getAttribute('alt')||im.getAttribute('title')||a.getAttribute('title'));
+    if(!name){let sib=a.nextSibling;while(sib&&!clean(sib.textContent)&&sib.nextSibling)sib=sib.nextSibling;name=clean(sib&&sib.textContent).slice(0,120)}
+    if(!name||name.length>150||!href)return;
+    const k=href+'|'+foto;if(seen.has(k))return;seen.add(k);tiles.push({name,href,foto});
+  });
+  if(tiles.length>=2){ // queda el grupo de enlaces más común (descarta menús, logos y anuncios)
+    const g={};tiles.forEach(t=>{try{const u=new URL(t.href);t.g=u.origin+u.pathname}catch(_){t.g=''}g[t.g]=(g[t.g]||0)+1});
+    const top=Object.entries(g).sort((a,b)=>b[1]-a[1])[0][0];tiles=tiles.filter(t=>t.g===top);
+  }
+  let tbl=null;
+  doc.querySelectorAll('table').forEach(t=>{const r=t.querySelectorAll('tr');if(r.length>=3&&(!tbl||r.length>tbl.querySelectorAll('tr').length))tbl=t});
+  const nt=tbl?tbl.querySelectorAll('tr').length-1:0;
+  if(tbl&&nt>=tiles.length){
+    const trs=[...tbl.querySelectorAll('tr')];let hasImg=false,hasLink=false;
+    let rows=trs.map(tr=>{const cells=[...tr.children].filter(c=>/^(td|th)$/i.test(c.tagName));
+      const im=tr.querySelector('img'),a=tr.querySelector('a[href]');if(im&&imgOf(im))hasImg=true;if(a&&abs(a.getAttribute('href')))hasLink=true;
+      return {c:cells.map(c=>clean(c.textContent)),f:imgOf(im),l:a?abs(a.getAttribute('href')):''}}).filter(r=>r.c.some(Boolean));
+    const head=rows[0].c.slice();if(hasImg)head.push('Foto');if(hasLink)head.push('Enlace');
+    const raw=[head].concat(rows.slice(1).map(r=>{const x=r.c.slice();while(x.length<rows[0].c.length)x.push('');if(hasImg)x.push(r.f);if(hasLink)x.push(r.l);return x}));
+    if(raw.length>=2)return {kind:'table',raw,title:ttl,hdr:true};
+  }
+  if(tiles.length>=2)return {kind:'fixed',headers:['Nombre','Foto','Enlace'],raw:tiles.map(t=>[t.name,t.foto,t.href]),title:ttl,hdr:false,tiles:true};
+  doc.querySelectorAll('br,p,div,li,tr,h1,h2,h3,h4,h5,h6').forEach(e=>e.after('\n'));
+  return impFromText(doc.body?doc.body.textContent:'',ttl);
+}
+function impFromJSON(d,title){
+  let arr=Array.isArray(d)?d:null;
+  if(!arr&&d&&typeof d==='object'){for(const k of ['items','data','results','figures','products','list']){if(Array.isArray(d[k])){arr=d[k];break}}
+    if(!arr)for(const k in d)if(Array.isArray(d[k])&&d[k].length){arr=d[k];break}}
+  if(!arr||!arr.length)return null;
+  if(arr.every(x=>typeof x==='string'))return {kind:'fixed',headers:['Nombre'],raw:arr.map(x=>[x]),title,hdr:false};
+  const heads=[];arr.forEach(o=>{if(o&&typeof o==='object')Object.keys(o).forEach(k=>{if(!heads.includes(k)&&(o[k]==null||typeof o[k]!=='object'||Array.isArray(o[k])))heads.push(k)})});
+  if(!heads.length)return null;
+  const cv=v=>v==null?'':Array.isArray(v)?v.join(', '):String(v);
+  return {kind:'table',raw:[heads].concat(arr.filter(o=>o&&typeof o==='object').map(o=>heads.map(k=>cv(o[k])))),title,hdr:true};
+}
+let xlsxP=null;
+function loadXLSX(){
+  if(window.XLSX)return Promise.resolve();
+  if(!xlsxP)xlsxP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=()=>{xlsxP=null;no(new Error('xlsx'))};document.head.appendChild(s)});
+  return xlsxP;
+}
+async function impFromFile(f){
+  const title=f.name.replace(/\.[^.]+$/,'');const ext=(f.name.split('.').pop()||'').toLowerCase();
+  if(['xlsx','xlsm','xls','ods','xlsb'].includes(ext)){
+    try{await loadXLSX()}catch(_){toast('Para leer Excel necesito internet un momento. Guárdalo como CSV si no la tienes.');return null}
+    const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:false});
+    let best=null;wb.SheetNames.forEach(n=>{const r=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:false,defval:''}).filter(x=>x.some(y=>String(y).trim()!==''));if(!best||r.length>best.r.length)best={n,r}});
+    if(!best||best.r.length<1)return null;
+    return {kind:'table',raw:best.r.map(r=>r.map(String)),title,hdr:true,sheets:wb.SheetNames.length>1?best.n:''};
+  }
+  if(/^image\//.test(f.type)||['pdf','zip','doc','docx','ppt','pptx'].includes(ext)){toast('Ese tipo de archivo no lo puedo leer. Usa Excel, CSV, JSON, HTML o texto.');return null}
+  const buf=await f.arrayBuffer();
+  const head=new Uint8Array(buf.slice(0,2000));
+  if(head.includes(0)&&ext!=='json'){ // binario: puede ser un Excel antiguo
+    try{await loadXLSX();const wb=XLSX.read(buf,{type:'array'});const r=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''}).filter(x=>x.some(y=>String(y).trim()!==''));if(r.length)return {kind:'table',raw:r.map(x=>x.map(String)),title,hdr:true}}catch(_){}
+    toast('No pude leer ese archivo');return null;
+  }
+  let txt=new TextDecoder('utf-8').decode(buf);
+  if(txt.includes('\ufffd')){try{txt=new TextDecoder('windows-1252').decode(buf)}catch(_){}}
+  const t=txt.replace(/^\ufeff/,'').trim();
+  if(ext==='json'||/^[\[{]/.test(t)){
+    let d;try{d=JSON.parse(t)}catch(_){d=undefined}
+    if(d!==undefined){
+      if(d&&!Array.isArray(d)&&Array.isArray(d.items)&&(d.version||d.colecciones)){await impJSON(f);return 'done'}
+      return impFromJSON(d,title);
+    }
+  }
+  if(/<(html|body|table|a|img|div)\b/i.test(t.slice(0,5000)))return impFromHTML(t,'',title);
+  return impFromText(t,title);
+}
+async function impFetch(url){
+  let u;try{u=new URL(url.trim());if(!/^https?:$/.test(u.protocol))throw 0}catch(_){toast('Escribe la dirección completa (https://…)');return null}
+  const tries=[x=>x,x=>'https://api.allorigins.win/raw?url='+encodeURIComponent(x),x=>'https://corsproxy.io/?url='+encodeURIComponent(x),x=>'https://api.codetabs.com/v1/proxy/?quest='+encodeURIComponent(x)];
+  for(const mk of tries){
+    try{
+      const ac=new AbortController(),to=setTimeout(()=>ac.abort(),15000);
+      const r=await fetch(mk(u.href),{signal:ac.signal});clearTimeout(to);
+      if(!r.ok)continue;const t=await r.text();
+      if(t.length<300||!/</.test(t))continue;
+      const res=impFromHTML(t,u.href,u.hostname);if(res)return res;
+    }catch(_){}
+  }
+  return false;
+}
+function impPrep(){
+  const D=IMP,hdr=D.kind==='fixed'?D.headers:(D.hdr?D.raw[0]:D.raw[0].map((_,i)=>'Columna '+(i+1)));
+  const rows=D.kind==='fixed'?D.raw:(D.hdr?D.raw.slice(1):D.raw);
+  D.headers=hdr;D.rows=rows;
+}
+function impSetup(D){
+  IMP=D;impPrep();
+  const used=new Set();IMP.map=IMP.headers.map(h=>{const n=noAcc(h);for(const [f,re] of IMPSYN){if(!used.has(f)&&re.test(n)){used.add(f);return f}}return ''});
+  if(!IMP.map.includes('nombre')){const i=IMP.map.findIndex(x=>!x);if(i>=0)IMP.map[i]='nombre'}
+  const names=IMP.rows.map(r=>(r[IMP.map.indexOf('nombre')]||'').trim()).filter(Boolean);
+  const pre=commonPrefix(names);
+  IMP.opt={col:IMP.map.includes('coleccion')?'':(pre||(D.title||'').slice(0,60)),strip:pre,tipo:'Figura',guess:true,tengo:'no',skipdup:true,fetchImg:false};
+}
+function commonPrefix(names){
+  const N=names.length;if(N<3)return '';const W=names.map(n=>n.split(/\s+/));let best='';
+  for(let k=1;k<=6;k++){const m={};for(const w of W)if(w.length>k){const p=w.slice(0,k).join(' ');m[p]=(m[p]||0)+1}
+    const e=Object.entries(m).sort((a,b)=>b[1]-a[1])[0];if(!e||e[1]<N*0.85)break;best=e[0]}
+  return best.split(' ').length>=2?best:'';
+}
+const TIPOMAP=[[/pack|multipack|\bset\b/,'Pack'],[/helmet|casco/,'Casco'],[/saber|sable/,'Sable'],[/playset|diorama/,'Playset'],[/nave|ship|starfighter|fighter/,'Nave'],[/vehicul|vehicle|speeder/,'Vehículo'],[/accesor|accessor/,'Accesorio'],[/ropa|cloth|apparel/,'Ropa'],[/varios|misc/,'Varios'],[/figur|action/,'Figura'],[/^otro|^other/,'Otro']];
+function normTipo(v){const s=noAcc(v);if(!s)return '';const d=TIPOS.find(t=>noAcc(t)===s||noAcc(PLURAL[t])===s);if(d)return d;for(const [re,t] of TIPOMAP)if(re.test(s))return t;return ''}
+function guessTipo(n,def){
+  const s=n.toLowerCase();
+  if(/\b(\d+[- ]?pack|multipack|set of|\d-pack)\b/.test(s))return 'Pack';
+  if(/\bhelmet\b|\bcasco\b/.test(s))return 'Casco';
+  if(/lightsaber|\bsaber\b/.test(s))return 'Sable';
+  if(/playset|diorama/.test(s))return 'Playset';
+  if(/\b(pilot|trooper|driver|gunner|captain|commander|officer|rider)\b/.test(s))return def;
+  if(/\b(x-?wing|y-?wing|a-?wing|b-?wing|tie (fighter|bomber|interceptor)|star ?destroyer|millennium falcon|slave i|starfighter|starship|shuttle|fighter|nave)\b/.test(s))return 'Nave';
+  if(/\b(speeder|at-?at|at-?st|walker|vehicle|tank|skiff|sandcrawler|landspeeder|swoop|bike|veh[ií]culo)\b/.test(s))return 'Vehículo';
+  return def;
+}
+function normDate(v){
+  v=String(v||'').trim();if(!v)return '';const p=x=>String(x).padStart(2,'0');let m;
+  if(m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))return m[1]+'-'+p(m[2])+'-'+p(m[3]);
+  if(m=v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/)){let a=+m[1],b=+m[2],y=+m[3];if(y<100)y+=2000;if(b>12){const t=a;a=b;b=t}if(a<=31&&b<=12)return y+'-'+p(b)+'-'+p(a)}
+  const t=Date.parse(v);if(isFinite(t)){const d=new Date(t);return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
+  return '';
+}
+const mon=v=>{const s=String(v==null?'':v).replace(/[^0-9.\-]/g,'');return s?num(s):null};
+function normRareza(v){const s=noAcc(v);if(/ultra/.test(s))return 'ultra rare';if(/uncommon|poco comun/.test(s))return 'uncommon';if(/rare|raro/.test(s))return 'rare';return 'common'}
+function normEra(v){const s=noAcc(v);return ERAS.find(e=>noAcc(e)===s)||'Otro'}
+function impBuild(){
+  const D=IMP,o=D.opt,ix=f=>D.map.indexOf(f),g=(r,f)=>{const i=ix(f);return i<0?'':String(r[i]==null?'':r[i]).trim()};
+  const okUrl=u=>/^https?:\/\//i.test(u);
+  const key=(n,c)=>noAcc(n)+'|'+noAcc(c);
+  const have=new Set(items.map(i=>key(i.nombre,i.coleccion))),notes=items.map(i=>i.notas||'').join('\n');
+  const batch=new Set(),out=[];let dup=0,empty=0;
+  D.rows.forEach((r,n)=>{
+    let nombre=g(r,'nombre');if(!nombre){empty++;return}
+    if(o.strip&&nombre.toLowerCase().startsWith(o.strip.toLowerCase())){const rest=nombre.slice(o.strip.length).replace(/^[\s:\-–—]+/,'').trim();if(rest)nombre=rest}
+    const col=g(r,'coleccion')||o.col;const link=okUrl(g(r,'link'))?g(r,'link'):'';
+    const k=link?'L|'+link:key(nombre,col);
+    if(o.skipdup&&(link?notes.includes(link):have.has(key(nombre,col)))||batch.has(k)){dup++;return}
+    batch.add(k);
+    const tcol=normTipo(g(r,'tipo'));
+    const tipo=tcol||(o.guess?guessTipo(nombre,o.tipo):o.tipo);
+    let extra=[];
+    D.map.forEach((f,i)=>{if(f==='+notas'&&r[i]!=null&&String(r[i]).trim())extra.push(D.headers[i]+': '+String(r[i]).trim())});
+    const cond=g(r,'condicion'),cn=CONDS.find(c=>c&&noAcc(c)===noAcc(cond));if(cond&&!cn)extra.push('Condición: '+cond);
+    if(link)extra.push('Fuente: '+link);
+    const notas=[g(r,'notas')].concat(extra).filter(Boolean).join('\n');
+    const tg=o.tengo==='si'?true:o.tengo==='col'?/^(si|sí|yes|y|1|true|x|owned|have|✓)/i.test(g(r,'tengo')):false;
+    const foto=okUrl(g(r,'foto'))?g(r,'foto'):'';
+    out.push(Object.assign(blankItem(),{nombre,tipo,rareza:normRareza(g(r,'rareza')),coleccion:col,era:normEra(g(r,'era')),vmin:mon(g(r,'vmin')),vmax:mon(g(r,'vmax')),
+      condicion:cn||'',fecha:normDate(g(r,'fecha')),lugar:g(r,'lugar'),precio:mon(g(r,'precio')),tengo:tg,descripcion:g(r,'descripcion'),notas,foto:'',fotos:foto?[foto,'','','']:[],creado:Date.now()+n}));
+  });
+  return {out,dup,empty};
+}
+function impUI(){
+  const box=$('#impOut');if(!box)return;
+  if(!IMP){box.innerHTML='';return}
+  const D=IMP,o=D.opt,B=impBuild();
+  const sample=i=>esc(String((D.rows[0]||[])[i]==null?'':D.rows[0][i]).slice(0,40));
+  const cols=D.headers.map((h,i)=>`<div class="mrow"><div class="mh2"><b>${esc(h)}</b><small>${sample(i)}</small></div><select data-imp="map" data-i="${i}">${IMPF.map(([v,l])=>`<option value="${v}" ${D.map[i]===v?'selected':''}>${l}</option>`).join('')}</select></div>`).join('');
+  const prev=B.out.slice(0,6).map(it=>`<div class="prv">${it.fotos[0]?`<img src="${esc(it.fotos[0])}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'<span>📷</span>'}<div><b>${esc(it.nombre)}</b><small>${esc(it.tipo)} · ${esc(it.coleccion||'sin colección')}${it.tengo?' · ya la tengo':''}</small></div></div>`).join('');
+  box.innerHTML=`<div class="panel"><h3>2. Revisa y confirma</h3>
+  <p class="help">Encontré <b>${D.rows.length}</b> filas${D.sheets?` en la hoja «${esc(D.sheets)}»`:''}. Abajo dime qué es cada columna (ya traté de adivinarlo).</p>
+  ${D.kind==='table'?`<label class="chk"><input type="checkbox" data-imp="hdr" ${D.hdr?'checked':''}> La primera fila son los títulos de las columnas</label>`:''}
+  <div class="mapbox">${cols}</div>
+  <label>Colección donde se guardan${D.map.includes('coleccion')?' (si la fila no trae una)':''}<input data-imp="col" list="impcols" value="${esc(o.col)}" placeholder="Ej. Star Wars Retro Collection"></label>
+  <datalist id="impcols">${colNames().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+  <label>Quitar del inicio de cada nombre<input data-imp="strip" value="${esc(o.strip)}" placeholder="(nada)"></label>
+  <div class="two"><label>Tipo por defecto<select data-imp="tipo">${TIPOS.map(t=>`<option ${t===o.tipo?'selected':''}>${t}</option>`).join('')}</select></label>
+  <label>¿Ya las tengo?<select data-imp="tengo"><option value="no" ${o.tengo==='no'?'selected':''}>No, van al Catálogo (me faltan)</option><option value="si" ${o.tengo==='si'?'selected':''}>Sí, todas a Mi Colección</option>${D.map.includes('tengo')?`<option value="col" ${o.tengo==='col'?'selected':''}>Según la columna</option>`:''}</select></label></div>
+  <label class="chk"><input type="checkbox" data-imp="guess" ${o.guess?'checked':''}> Adivinar el tipo por el nombre (naves, cascos, packs…)</label>
+  <label class="chk"><input type="checkbox" data-imp="skipdup" ${o.skipdup?'checked':''}> Saltar las que ya tengo registradas</label>
+  ${D.map.includes('foto')?`<label class="chk"><input type="checkbox" data-imp="fetchImg" ${o.fetchImg?'checked':''}> Intentar guardar las fotos dentro de mi app (más lento; si el sitio no lo permite se queda el enlace)</label>`:''}
+  <h4 class="ph">Vista previa</h4>${prev||'<p class="help">No hay piezas nuevas con estos ajustes.</p>'}
+  <p class="help" style="margin-top:10px">${B.out.length} piezas nuevas${B.dup?` · ${B.dup} repetidas se saltan`:''}${B.empty?` · ${B.empty} filas sin nombre`:''}</p>
+  <div class="brow"><button class="btn" data-a="imp-go" ${B.out.length?'':'disabled'}>Importar ${B.out.length} piezas</button><button class="btn ghost" data-a="imp-cancel">Cancelar</button></div></div>`;
+}
+async function impLoad(p){
+  let D;try{D=await p}catch(err){console.error(err);toast('No pude leer eso');return}
+  if(D==='done')return;
+  if(D===false){const o=$('#impOut');if(o)o.innerHTML=`<div class="panel"><h3>No pude traer esa página</h3><p class="help">Muchos sitios bloquean que otra página los lea. Plan B, que casi siempre funciona: abre la página en otra pestaña, deja que se vean todas las piezas, pulsa Ctrl+A y Ctrl+C (en el teléfono: selecciona todo y copia), y pega en el cuadro «Pegar desde una página».</p></div>`;return}
+  if(!D||!D.raw||!D.raw.length){const o=$('#impOut');if(o)o.innerHTML='';return toast('No encontré piezas ahí')}
+  if(D.raw.length>3000){D.raw=D.raw.slice(0,3000);toast('Solo tomé las primeras 3000 filas')}
+  impSetup(D);impUI();const o=$('#impOut');if(o)o.scrollIntoView({behavior:'smooth',block:'start'});
+}
+async function impPhotos(its){
+  const todo=its.filter(i=>i.fotos[0]);let k=0;
+  const w=async()=>{while(k<todo.length){const it=todo[k++];
+    try{const ac=new AbortController(),to=setTimeout(()=>ac.abort(),10000);const r=await fetch(it.fotos[0],{signal:ac.signal,referrerPolicy:'no-referrer'});clearTimeout(to);
+      if(!r.ok)continue;const b=await r.blob();if(!/^image\//.test(b.type))continue;it.fotos[0]=await shrink(b,720,0.72)}catch(_){}}};
+  await Promise.all([w(),w(),w(),w()]);
+}
+async function impGo(){
+  const B=impBuild();if(!B.out.length)return;
+  const btn=$('[data-a="imp-go"]');if(btn){btn.disabled=true;btn.textContent='Importando…'}
+  if(IMP.opt.fetchImg){toast('Descargando fotos…');await impPhotos(B.out)}
+  const ids=[];let n=0;
+  for(const it of B.out){await saveItem(it);ids.push(it.id);n++;if(n%25===0&&btn)btn.textContent='Importando… '+n+'/'+B.out.length}
+  IMP_LAST={ids,n:ids.length,col:IMP.opt.col,fecha:Date.now()};try{localStorage.setItem('sw_last_imp',JSON.stringify(IMP_LAST))}catch(_){}
+  IMP=null;st.view='importar';render(false);toast(n+' piezas importadas');
+}
+async function impUndo(){
+  if(!IMP_LAST||!IMP_LAST.ids.length)return;
+  if(!confirm('¿Quitar las '+IMP_LAST.ids.length+' piezas de la última importación? Las que hayas editado también se quitarán.'))return;
+  for(const id of IMP_LAST.ids)if(items.some(x=>x.id===id))await delItem(id);
+  IMP_LAST=null;try{localStorage.removeItem('sw_last_imp')}catch(_){}
+  render(false);toast('Importación deshecha');
+}
+function viewImport(){
+  return `<h2 class="title">Importar colecciones</h2><p class="sub">Sube una lista completa de piezas de una sola vez: desde un archivo o copiándola de una página como GalacticFigures.</p>
+  ${IMP_LAST?`<div class="panel"><h3>Última importación</h3><p class="help">${IMP_LAST.n} piezas${IMP_LAST.col?` en «${esc(IMP_LAST.col)}»`:''}. ¿Te equivocaste de algo?</p><button class="btn ghost" data-a="imp-undo">↩ Deshacer esa importación</button></div>`:''}
+  <div class="panel"><h3>1. Elige de dónde</h3>
+  <h4 class="ph">📁 Archivo</h4><p class="help">Excel (.xlsx, .xls), CSV, JSON, página guardada (.html) o texto (.txt, una pieza por línea). La primera fila puede traer los títulos.</p>
+  <div class="brow"><button class="btn" data-a="imp-file">Elegir archivo…</button></div>
+  <h4 class="ph">📋 Pegar desde una página <span class="tag">recomendado</span></h4>
+  <p class="help">Abre la página de la colección (en GalacticFigures elige mostrar «All» para ver todas), selecciona todo (Ctrl+A), copia (Ctrl+C), y pega aquí. Se traen nombres, fotos y enlaces.</p>
+  <div id="impPaste" class="pastebox" contenteditable="true" role="textbox" aria-label="Pegar aquí" data-ph="Toca aquí y pega (Ctrl+V, o mantén pulsado → Pegar)"></div>
+  <div class="brow" style="margin-top:8px"><button class="btn ghost" data-a="imp-paste">Leer lo que escribí o pegué</button></div>
+  <h4 class="ph">🔗 Enlace de una página <span class="tag gr">a veces falla</span></h4>
+  <p class="help">Intenta traer la página directamente. Muchos sitios lo bloquean; si falla, usa «Pegar».</p>
+  <input id="impUrl" type="url" inputmode="url" placeholder="https://www.galacticfigures.com/star-wars-figures.aspx?type=toyline&typeName=retro">
+  <div class="brow" style="margin-top:8px"><button class="btn ghost" data-a="imp-url">Traer página</button></div></div>
+  <div id="impOut"></div>`;
+}
+function impChange(t){
+  if(!IMP)return;const k=t.dataset.imp;
+  if(k==='map'){IMP.map[+t.dataset.i]=t.value;if(t.value&&!['+notas',''].includes(t.value))IMP.map=IMP.map.map((f,i)=>i!==+t.dataset.i&&f===t.value?'':f)}
+  else if(k==='hdr'){IMP.hdr=t.checked;impPrep();const m=IMP.map.slice();IMP.map=IMP.headers.map((_,i)=>m[i]||'')}
+  else if(['guess','skipdup','fetchImg'].includes(k))IMP.opt[k]=t.checked;
+  else IMP.opt[k]=t.value;
+  impUI();
+}
+
 /* ---------- Respaldo ---------- */
 function download(name,type,text){
   const b=new Blob([text],{type}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;
@@ -618,12 +910,12 @@ function expCSV(){
   const rows=items.map(i=>[i.nombre,i.tipo,i.rareza,i.coleccion,i.era,i.vmin,i.vmax,i.condicion,i.fecha,i.lugar,i.precio,i.tengo?'si':'no',i.descripcion,i.notas].map(q).join(','));
   download(`sw-collection-${today()}.csv`,'text/csv;charset=utf-8','\ufeff'+CSVH.join(',')+'\n'+rows.join('\n'));toast('CSV descargado');
 }
-function parseCSV(t){
+function parseCSV(t,D){D=D||',';
   const rows=[];let r=[],f='',q=false;
   if(t.charCodeAt(0)===0xFEFF)t=t.slice(1);
   for(let i=0;i<t.length;i++){const c=t[i];
     if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
-    else if(c==='"')q=true;else if(c===','){r.push(f);f=''}
+    else if(c==='"')q=true;else if(c===D){r.push(f);f=''}
     else if(c==='\n'){r.push(f);rows.push(r);r=[];f=''}else if(c!=='\r')f+=c}
   if(f.length||r.length){r.push(f);rows.push(r)}
   return rows.filter(x=>x.some(y=>y.trim()!==''));
@@ -863,6 +1155,12 @@ document.addEventListener('click',async e=>{
     case 'delcol':{const c=cols.find(x=>x.id===id);if(c&&confirm('¿Eliminar la colección "'+c.nombre+'"? Las piezas se quedan, pero sin colección.')){
       for(const it of items.filter(x=>x.coleccion===c.nombre)){it.coleccion='';await saveItem(it)}
       await delCol(id);d.close();render(true);toast('Colección eliminada')}break}
+    case 'imp-file':$('#fileImp').click();break;
+    case 'imp-paste':{const x=$('#impPaste');if(x){const t=x.innerText||x.textContent||'';if(!t.trim())toast('Pega primero algo en el cuadro');else await impLoad(Promise.resolve(impFromText(t,'')))}break}
+    case 'imp-url':{const u=$('#impUrl').value;if(!u.trim()){toast('Escribe la dirección');break}toast('Buscando la página…');await impLoad(impFetch(u));break}
+    case 'imp-go':await impGo();break;
+    case 'imp-cancel':IMP=null;impUI();break;
+    case 'imp-undo':await impUndo();break;
     case 'exp-json':expJSON();break;
     case 'exp-csv':expCSV();break;
     case 'imp-json':$('#fileJson').click();break;
@@ -891,6 +1189,12 @@ document.addEventListener('scroll',e=>{const t=e.target;if(t&&t.classList&&t.cla
   const w=t.clientWidth||1,c=t.parentNode.querySelector('.cnt');if(c)c.textContent=(Math.round(t.scrollLeft/w)+1)+'/'+t.children.length}},true);
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.f==='q'){st.q=t.value;fillGrid()}});
 document.addEventListener('change',e=>{const t=e.target,f=t.dataset&&t.dataset.f;if(!f||f==='q')return;st[f]=t.value;fillGrid()});
+$('#fileImp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f){toast('Leyendo archivo…');await impLoad(impFromFile(f))}};
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.imp!==undefined)impChange(t)});
+document.addEventListener('paste',async e=>{const t=e.target;if(!t||t.id!=='impPaste')return;e.preventDefault();
+  const cd=e.clipboardData,html=cd.getData('text/html'),txt=cd.getData('text/plain');
+  t.textContent=(txt||'').slice(0,300)+((txt||'').length>300?'…':'');
+  await impLoad(Promise.resolve(html&&/<(a|img|table)\b/i.test(html)?impFromHTML(html,'','')||impFromText(txt,''):impFromText(txt,'')))});
 $('#fileJson').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)try{await impJSON(f)}catch(err){console.error(err);toast('No se pudo importar')}};
 $('#fileCsv').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)try{await impCSV(f)}catch(err){console.error(err);toast('No se pudo importar')}};
 
